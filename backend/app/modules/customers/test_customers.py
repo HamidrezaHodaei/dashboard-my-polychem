@@ -141,14 +141,14 @@ def test_category_must_exist_and_subcategory_must_belong_to_it(client, h):
 
 def test_current_supplier_link_fills_name_and_unknown_link_is_rejected(client, h, app):
     from app.modules.suppliers.models import Supplier, SupplierType
-    s = Supplier(supplier_type=SupplierType.LEGAL, company_name="تأمین نمونه", contacts=[], phones=[],
+    s = Supplier(supplier_type=SupplierType.LEGAL, company_name="تامین نمونه", contacts=[], phones=[],
                  products=[], catalog_files=[])
     db.session.add(s)
     db.session.commit()
     sid = s.id
     d = _create(client, h, current_suppliers=[{"supplier_id": sid}, {"name": "بازار آزاد"}])
     assert d["current_suppliers"] == [
-        {"name": "تأمین نمونه", "supplier_id": sid, "grades": []}, {"name": "بازار آزاد", "supplier_id": None, "grades": []},
+        {"name": "تامین نمونه", "supplier_id": sid, "grades": []}, {"name": "بازار آزاد", "supplier_id": None, "grades": []},
     ]
     assert client.post("/api/customers", json=_body(current_suppliers=[{"supplier_id": 9999}]), headers=h).status_code == 409
 

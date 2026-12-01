@@ -4,7 +4,7 @@ Shared review workflow for "request" records: logistics registrations, suppliers
 Statuses (the SAME four everywhere; logistics keeps its extra SUSPENDED for approved parties):
 
     PENDING     در انتظار بررسی        submitted, in the review queue
-    APPROVED    تأیید                  a manager approved it
+    APPROVED    تایید                  a manager approved it
     REJECTED    رد درخواست             a manager rejected it
     NEEDS_EDIT  نیازمند ویرایش یا تکمیل اطلاعات   a manager sent it back, with a mandatory explanation
 
@@ -27,7 +27,7 @@ NEEDS_EDIT = "NEEDS_EDIT"
 
 STATUS_LABELS = {
     PENDING: "در انتظار بررسی",
-    APPROVED: "تأیید",
+    APPROVED: "تایید",
     REJECTED: "رد درخواست",
     NEEDS_EDIT: "نیازمند ویرایش یا تکمیل اطلاعات",
 }
@@ -67,7 +67,7 @@ def after_finalize(status: str) -> str:
 def review_notification(action: str, display_name: str, note: str | None) -> tuple[str, str]:
     """(title, body) in Persian for the creator when a manager decides."""
     titles = {
-        "APPROVE": "درخواست شما تأیید شد",
+        "APPROVE": "درخواست شما تایید شد",
         "REJECT": "درخواست شما رد شد",
         "REQUEST_EDIT": "درخواست شما نیازمند ویرایش یا تکمیل اطلاعات است",
         "REOPEN": "درخواست شما دوباره در صف بررسی قرار گرفت",

@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { apiDownload, apiFetch, apiFetchPage } from '~/services/backendApi'
-import type { FlowMeta, FlowRequest } from '~/utils/purchaseFlow'
+import type { FlowMeta, FlowRequest, ReminderConfig, ReminderRow } from '~/utils/purchaseFlow'
 
 export interface FlowRow extends Omit<FlowRequest, 'items' | 'events'> {
   items: { id: number, name: string, status: string, status_label: string, priority: string | null, priority_label: string | null, supply_place_label: string | null, receipt_missing: boolean, has_payment: boolean, quantity: number, unit: string, overdue: boolean }[]
@@ -24,6 +24,7 @@ export const usePurchaseFlowStore = defineStore('purchaseFlow', () => {
   const list = (query: Record<string, string | number | undefined>) => apiFetchPage<FlowRow>(`${B}/requests`, query)
   const fetchOne = (id: number) => apiFetch<FlowRequest>(`${B}/requests/${id}`)
   const create = (body: Record<string, unknown>) => apiFetch<FlowRequest>(`${B}/requests`, { method: 'POST', body })
+  const remove = (id: number) => apiFetch<{ id: number, deleted: boolean }>(`${B}/requests/${id}`, { method: 'DELETE' })
   const update = (id: number, body: Record<string, unknown>) => apiFetch<FlowRequest>(`${B}/requests/${id}`, { method: 'PUT', body })
   const post = (id: number, path: string, body: Record<string, unknown> = {}) => apiFetch<FlowRequest>(`${B}/requests/${id}/${path}`, { method: 'POST', body })
   const setStatus = (id: number, status: string, note?: string) => post(id, 'status', { status, note: note || null })
@@ -36,9 +37,21 @@ export const usePurchaseFlowStore = defineStore('purchaseFlow', () => {
   const submitToManager = (id: number, item_ids: number[]) => post(id, 'submit-to-manager', { item_ids })
   const decide = (id: number, item: number, body: Record<string, unknown>) => post(id, `items/${item}/decision`, body)
   const pay = (id: number, item: number, body: Record<string, unknown>) => post(id, `items/${item}/payment`, body)
+  const transact = (id: number, item: number, body: Record<string, unknown>) => post(id, `items/${item}/transactions`, body)
+  const chequeStatus = (id: number, item: number, tx: number, body: Record<string, unknown>) => post(id, `items/${item}/transactions/${tx}/cheque-status`, body)
   const financeReturn = (id: number, item_ids?: number[]) => post(id, 'finance-return', item_ids ? { item_ids } : {})
   const itemStatus = (id: number, item: number, body: Record<string, unknown>) => post(id, `items/${item}/status`, body)
   const receipt = (id: number, item: number, file_id: string) => post(id, `items/${item}/receipt`, { file_id })
+
+  // delivery follow-up + reminders
+  const put = (id: number, path: string, body: Record<string, unknown>) => apiFetch<FlowRequest>(`${B}/requests/${id}/${path}`, { method: 'PUT', body })
+  const setDeliveryDue = (id: number, item: number, due_date: string) => put(id, `items/${item}/delivery-due`, { due_date })
+  const setResponsible = (id: number, item: number, user_id: number | null) => put(id, `items/${item}/responsible`, { user_id })
+  const followup = (id: number, item: number, note: string) => post(id, `items/${item}/followup`, { note: note || null })
+  const deliver = (id: number, item: number, quantity: number, file_id?: string | null) => post(id, `items/${item}/delivery`, { quantity, file_id: file_id ?? null })
+  const reminders = () => apiFetch<ReminderRow[]>(`${B}/reminders`)
+  const reminderConfig = () => apiFetch<ReminderConfig>(`${B}/reminders/config`)
+  const saveReminderConfig = (body: ReminderConfig) => apiFetch<ReminderConfig>(`${B}/reminders/config`, { method: 'PUT', body: body as unknown as Record<string, unknown> })
 
   const kpi = (query: Record<string, string | undefined>) => apiFetch<FlowKpi>(`${B}/kpi`, { query })
   const exportKpi = (query: Record<string, string | undefined>) =>
@@ -49,5 +62,5 @@ export const usePurchaseFlowStore = defineStore('purchaseFlow', () => {
   const deleteOption = (id: number) => apiFetch(`${B}/options/${id}`, { method: 'DELETE' })
   const saveSla = (rows: { priority: string, amount: number, unit: string }[]) => apiFetch(`${B}/sla`, { method: 'PUT', body: { rows } })
 
-  return { meta, loadMeta, list, fetchOne, create, update, setStatus, setSupplyPlace, saveQuote, deleteQuote, submitToManager, decide, pay, financeReturn, itemStatus, receipt, kpi, exportKpi, options, saveOption, deleteOption, saveSla }
+  return { meta, loadMeta, list, fetchOne, create, update, remove, setStatus, setSupplyPlace, saveQuote, deleteQuote, submitToManager, decide, pay, transact, setDeliveryDue, setResponsible, followup, deliver, reminders, reminderConfig, saveReminderConfig, chequeStatus, financeReturn, itemStatus, receipt, kpi, exportKpi, options, saveOption, deleteOption, saveSla }
 })

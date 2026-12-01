@@ -29,7 +29,7 @@ def staff(*keys):
 def world(app):
     """Two commodity groups and three suppliers."""
     cats = [SupplierCategory(name="پلیمر و رزین", sort_order=1), SupplierCategory(name="بسته‌بندی", sort_order=2)]
-    sups = [Supplier(company_name=f"تأمین {i}", supplier_type="LEGAL", status="ACTIVE") for i in range(3)]
+    sups = [Supplier(company_name=f"تامین {i}", supplier_type="LEGAL", status="ACTIVE") for i in range(3)]
     db.session.add_all(cats + sups)
     db.session.flush()
     prods = [PurchaseProduct(name="رزین PP", code="RS-0012/A", category_id=cats[0].id),
@@ -113,7 +113,7 @@ def test_savings_not_computed_without_approved_reference(client, world):
     rid = new_request(client, h, world)
     iid = item_id(client, h, rid)
     d = client.put(f"{BASE}/{rid}/inquiries", json={"inquiries": [inquiry(world, 0, 900, item_id=iid)],
-                   "shortfall_reason": "تنها تأمین‌کنندهٔ موجود", "complete": True}, headers=h).get_json()["data"]
+                   "shortfall_reason": "تنها تامین‌کنندهٔ موجود", "complete": True}, headers=h).get_json()["data"]
     client.put(f"{BASE}/{rid}/selection", json={"inquiry_id": d["inquiries"][0]["id"], "reasons": ["LOWEST_PRICE"], "complete": True}, headers=h)
     client.post(f"{BASE}/{rid}/send-to-finance", headers=h)
     d = client.put(f"{BASE}/{rid}/result", json={"purchase_date": "1405/09/01", "delivery_status": "DELIVERED",
@@ -128,7 +128,7 @@ def test_fewer_than_three_inquiries_need_a_reason(client, world):
     body = {"inquiries": [inquiry(world, 0, 900, item_id=iid), inquiry(world, 1, 950, item_id=iid)], "complete": True}
     r = client.put(f"{BASE}/{rid}/inquiries", json=body, headers=h)
     assert r.status_code == 400 and r.get_json()["error"]["details"][0]["field"] == "shortfall_reason"
-    body["shortfall_reason"] = "دو تأمین‌کننده موجود بود"
+    body["shortfall_reason"] = "دو تامین‌کننده موجود بود"
     assert client.put(f"{BASE}/{rid}/inquiries", json=body, headers=h).status_code == 200
 
 
@@ -198,7 +198,7 @@ def test_dashboard_matches_the_records(client, world):
     done = new_request(client, h, world)
     iid = item_id(client, h, done)
     d = client.put(f"{BASE}/{done}/inquiries", json={"inquiries": [inquiry(world, 0, 800, item_id=iid)],
-                   "shortfall_reason": "یک تأمین‌کننده", "complete": True}, headers=h).get_json()["data"]
+                   "shortfall_reason": "یک تامین‌کننده", "complete": True}, headers=h).get_json()["data"]
     client.put(f"{BASE}/{done}/selection", json={"inquiry_id": d["inquiries"][0]["id"], "reasons": ["LOWEST_PRICE"], "complete": True}, headers=h)
     client.post(f"{BASE}/{done}/send-to-finance", headers=h)
     client.put(f"{BASE}/{done}/result", json={"purchase_date": "1405/09/01", "delivery_status": "DELIVERED",
@@ -271,7 +271,7 @@ def test_direct_purchase_without_request_feeds_the_dashboard(client, world):
     body = {"doc_no": "D-17/الف", "purchase_date": "1405/08/10", "title": "تعمیر پمپ", "supplier_id": world["sups"][0],
             "amount": 12500000, "usage_place": "سالن تولید ۲", "category_id": world["cats"][0]}
     made = client.post(f"{BASE}/direct", json=body, headers=h).get_json()["data"]
-    assert made["amount"] == 12500000 and made["supplier_name"] == "تأمین 0"
+    assert made["amount"] == 12500000 and made["supplier_name"] == "تامین 0"
     assert client.post(f"{BASE}/direct", json=body, headers=h).status_code == 400            # same document number
     free = {**body, "doc_no": "D-18", "supplier_id": None, "supplier_name": "فروشگاه محلی", "amount": 500000}
     assert client.post(f"{BASE}/direct", json=free, headers=h).status_code == 201            # vendor outside the supplier bank
@@ -330,7 +330,7 @@ def test_result_needs_send_to_finance_and_statuses(client, world):
     rid = new_request(client, h, world)
     iid = item_id(client, h, rid)
     d = client.put(f"{BASE}/{rid}/inquiries", json={"inquiries": [inquiry(world, 0, 900, item_id=iid)],
-                   "shortfall_reason": "یک تأمین‌کننده", "complete": True}, headers=h).get_json()["data"]
+                   "shortfall_reason": "یک تامین‌کننده", "complete": True}, headers=h).get_json()["data"]
     assert client.put(f"{BASE}/{rid}/inquiries", json={"inquiries": [inquiry(world, 0, 900, item_id=iid)]}, headers=h).get_json()["data"]["status"] in ("INQUIRING", "AWAITING_SELECTION")
     client.put(f"{BASE}/{rid}/selection", json={"inquiry_id": d["inquiries"][0]["id"], "reasons": ["QUALITY"], "complete": True}, headers=h)
     res = {"purchase_date": "1405/09/01", "delivery_status": "NOT_DELIVERED", "lines": [{"item_id": iid, "purchased_quantity": 10}], "complete": True}

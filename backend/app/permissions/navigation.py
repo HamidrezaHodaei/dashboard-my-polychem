@@ -87,7 +87,7 @@ _NAVIGATION_CATALOG: list[dict] = [
            only=tuple(f"procurement.purchase.{a}" for a in (
                "read", "create", "update", "delete", "approve", "manage_catalog", "procure", "manager", "settings"))),
     _entry("purchase_warehouse", "Warehouse", "/inventory", "procurement.purchase.warehouse",
-           only=("procurement.purchase.warehouse",)),
+           only=("procurement.purchase.warehouse", "warehouse.stock.create")),
     _entry("purchase_finance", "Finance", "/finance", "procurement.purchase.finance",
            only=("procurement.purchase.finance",)),
     _entry("customers", "Customers", "/crm/customers", "crm.customer.read"),

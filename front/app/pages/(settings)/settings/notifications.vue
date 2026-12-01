@@ -110,6 +110,15 @@
                   </Button>
                   <Button
                     size="sm"
+                    variant="outline"
+                    :disabled="testingId === d.id"
+                    title="یک اعلان واقعی را از مسیر کامل سرور (مثل اعلان‌های خرید و وظیفه) ارسال می‌کند"
+                    @click="testRealDevice(d.id)"
+                  >
+                    اعلان واقعی
+                  </Button>
+                  <Button
+                    size="sm"
                     variant="ghost"
                     class="text-destructive hover:text-destructive"
                     @click="removeDevice(d.id)"
@@ -327,19 +336,68 @@
             <li>امور محوله جدیدی که برای شما تعریف یا به شما ارجاع می‌شود</li>
             <li>منشن‌شدن شما در پیام‌های یک امور محوله</li>
             <li>کمتر از ۲۴ ساعت مانده به موعد امور محوله شما، و اموری که موعدشان گذشته است</li>
-            <li>نتیجه‌ی بررسی درخواست‌های ثبت‌شده (تأیید، رد یا نیاز به ویرایش)</li>
-            <li>مراحل درخواست‌های خرید: ثبت جدید، تأیید مدیر، پرداخت، حمل و تحویل</li>
+            <li>نتیجه‌ی بررسی درخواست‌های ثبت‌شده (تایید، رد یا نیاز به ویرایش)</li>
+            <li>مراحل درخواست‌های خرید: ثبت جدید، تایید مدیر، پرداخت، حمل و تحویل</li>
             <li>مراحل درخواست نمونه و یادآوری پیگیری مشتری</li>
           </ul>
         </div>
       </CardContent>
     </Card>
+  
+    <!-- diagnostics: shows at which stage a push stops (config -> device -> queue -> push service) -->
+    <section class="mt-8 space-y-3 rounded-md border p-4">
+      <div class="flex items-center justify-between gap-3">
+        <h2 class="font-semibold">
+          عیب‌یابی اعلان فوری
+        </h2>
+        <Button size="sm" variant="outline" :disabled="diagLoading" @click="loadDiag">
+          {{ diagLoading ? 'در حال بررسی…' : 'بررسی وضعیت' }}
+        </Button>
+      </div>
+      <p v-if="!diag" class="text-sm text-muted-foreground">
+        برای دیدن وضعیت تنظیمات سرور، دستگاه‌ها و نتیجهٔ آخرین ارسال‌ها، «بررسی وضعیت» را بزنید.
+      </p>
+      <template v-else>
+        <ul class="grid gap-1 text-sm sm:grid-cols-2">
+          <li v-for="c in diagChecks" :key="c.label" class="flex items-center justify-between gap-3 border-b py-1.5">
+            <span>{{ c.label }}</span>
+            <span :class="c.ok ? 'text-success' : 'text-destructive'">{{ c.ok ? 'سالم' : c.bad }}</span>
+          </li>
+        </ul>
+        <p v-if="diag.pending_overdue > 0" class="text-sm text-destructive">
+          {{ toPersianDigits(diag.pending_overdue) }} اعلان بیش از ۵ دقیقه در صف مانده است؛ احتمالاً زمان‌بند (cron دستور flask push-tick) روی سرور اجرا نمی‌شود.
+        </p>
+        <div v-if="diag.recent.length" class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="text-muted-foreground">
+              <tr class="border-b">
+                <th class="p-2 text-start font-medium">زمان</th>
+                <th class="p-2 text-start font-medium">نوع</th>
+                <th class="p-2 text-start font-medium">وضعیت</th>
+                <th class="p-2 text-start font-medium">توضیح</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="r in diag.recent" :key="r.id" class="border-b">
+                <td class="whitespace-nowrap p-2 tabular-nums">{{ formatTehranDateTime(r.at) }}</td>
+                <td class="p-2">{{ r.type }}</td>
+                <td class="p-2">{{ r.status }}<template v-if="r.http_status"> ({{ r.http_status }})</template></td>
+                <td class="p-2 text-xs text-muted-foreground" dir="ltr">{{ r.error || '' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p v-else class="text-sm text-muted-foreground">
+          هنوز هیچ اعلانی برای ارسال به دستگاه شما صف نشده است. اگر اعلان واقعی دریافت کرده‌اید ولی اینجا ردیفی نیست، اعلان از مسیر صف عبور نکرده است.
+        </p>
+      </template>
+    </section>
   </div>
 </template>
 
 <script lang="ts" setup>
 usePageSeoMeta({ title: 'اعلان‌ها' })
-import type { PushPreferences } from '~/composables/usePush'
+import type { PushDiagnostics, PushPreferences } from '~/composables/usePush'
 import { ApiError, apiFetch } from '~/services/backendApi'
 
 const store = useNotificationsStore()
@@ -374,6 +432,37 @@ async function testDevice(id: number) {
   }
   catch { notify.error('ارسال انجام نشد') }
   finally { testingId.value = null }
+}
+async function testRealDevice(id: number) {
+  testingId.value = id
+  try {
+    const r = await push.testRealDevice(id)
+    if (r.ok) notify.success('اعلان واقعی ارسال شد؛ باید در نوار اعلان دستگاه ظاهر شود.')
+    else notify.error(`ارسال ناموفق (${r.stage === 'queue' ? 'صف‌بندی' : 'سرویس اعلان'}): ${r.error || r.status || ''}`)
+  }
+  catch { notify.error('ارسال انجام نشد') }
+  finally { testingId.value = null }
+  if (diag.value) await loadDiag()
+}
+const diag = ref<PushDiagnostics | null>(null)
+const diagLoading = ref(false)
+const diagChecks = computed(() => {
+  const s = diag.value?.server
+  if (!s) return []
+  return [
+    { label: 'کلید عمومی VAPID', ok: s.vapid_public_key, bad: 'تنظیم نشده' },
+    { label: 'کلید خصوصی VAPID', ok: s.vapid_private_key, bad: 'تنظیم نشده' },
+    { label: 'VAPID_SUBJECT معتبر (ایمیل یا آدرس واقعی)', ok: s.vapid_subject_valid, bad: s.vapid_subject ? 'نمونه/نامعتبر' : 'تنظیم نشده' },
+    { label: 'کتابخانهٔ pywebpush', ok: s.pywebpush_installed, bad: 'نصب نیست' },
+    { label: 'دستگاه فعال برای شما', ok: (diag.value?.user.devices_active ?? 0) > 0, bad: 'ندارید' },
+    { label: 'اعلان فوری در تنظیمات شما', ok: !!diag.value?.user.push_enabled, bad: 'خاموش' },
+  ]
+})
+async function loadDiag() {
+  diagLoading.value = true
+  try { diag.value = await push.loadDiagnostics() }
+  catch { notify.error('بارگذاری وضعیت ناموفق بود') }
+  finally { diagLoading.value = false }
 }
 async function removeDevice(id: number) {
   try { await push.removeDevice(id) }

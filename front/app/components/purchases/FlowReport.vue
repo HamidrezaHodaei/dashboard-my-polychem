@@ -2,6 +2,8 @@
      delivery time per priority and the pick lists of the request form. -->
 <template>
   <div class="space-y-6">
+    <template v-if="part !== 'settings'">
+    <PurchasesManagementDashboard v-if="part === 'report'" />
     <div class="flex flex-wrap items-end gap-3">
       <PurchasesField label="از تاریخ"><JalaliDateInput v-model="f.date_from" /></PurchasesField>
       <PurchasesField label="تا تاریخ"><JalaliDateInput v-model="f.date_to" /></PurchasesField>
@@ -24,7 +26,7 @@
       <div class="overflow-x-auto rounded-xl border">
         <table class="w-full min-w-[760px] text-sm">
           <thead class="bg-muted/50 text-xs text-muted-foreground"><tr>
-            <th class="p-3 text-right">اولویت</th><th class="p-3">زمان مجاز</th><th class="p-3">تعداد اقلام</th><th class="p-3">درخواست‌ها</th><th class="p-3">تحویل در موعد</th><th class="p-3">تحویل با تأخیر</th><th class="p-3">دارای تأخیر (باز)</th><th class="p-3">درصد تحقق</th><th class="p-3">میانگین تأخیر</th>
+            <th class="p-3 text-right">اولویت</th><th class="p-3">زمان مجاز</th><th class="p-3">تعداد اقلام</th><th class="p-3">درخواست‌ها</th><th class="p-3">تحویل در موعد</th><th class="p-3">تحویل با تاخیر</th><th class="p-3">دارای تاخیر (باز)</th><th class="p-3">درصد تحقق</th><th class="p-3">میانگین تاخیر</th>
           </tr></thead>
           <tbody>
             <tr v-for="p in k.by_priority" :key="p.priority" class="border-t text-center">
@@ -41,7 +43,7 @@
         <h3 class="font-semibold">وضعیت زمان‌بندی اقلام <span class="text-xs font-normal text-muted-foreground">({{ k.rows.length }} از {{ k.rows_total }})</span></h3>
         <div class="overflow-x-auto rounded-xl border">
           <table class="w-full min-w-[900px] text-sm">
-            <thead class="bg-muted/50 text-xs text-muted-foreground"><tr><th class="p-2 text-right">درخواست</th><th class="p-2 text-right">کالا</th><th class="p-2">اولویت</th><th class="p-2">وضعیت کالا</th><th class="p-2">موعد تحویل</th><th class="p-2">سپری‌شده</th><th class="p-2">باقی‌مانده</th><th class="p-2">تأخیر</th><th class="p-2">نتیجه</th></tr></thead>
+            <thead class="bg-muted/50 text-xs text-muted-foreground"><tr><th class="p-2 text-right">درخواست</th><th class="p-2 text-right">کالا</th><th class="p-2">اولویت</th><th class="p-2">وضعیت کالا</th><th class="p-2">موعد تحویل</th><th class="p-2">سپری‌شده</th><th class="p-2">باقی‌مانده</th><th class="p-2">تاخیر</th><th class="p-2">نتیجه</th></tr></thead>
             <tbody>
               <tr v-for="r in k.rows" :key="r.item_id" class="cursor-pointer border-t text-center hover:bg-muted/40" @click="navigateTo(`/procurement/purchases/flow/${r.request_id}`)">
                 <td class="p-2 text-right" dir="ltr">{{ r.request_no }}</td><td class="p-2 text-right">{{ r.item_name }}</td>
@@ -57,11 +59,13 @@
       </div>
     </template>
 
-    <!-- settings (system admin) -->
-    <section v-if="meta?.my_permissions.settings" class="space-y-6 rounded-xl border p-5">
+    </template>
+
+    <!-- settings (system admin): its own tab, apart from the report -->
+    <section v-if="part !== 'report' && meta?.my_permissions.settings" class="space-y-6 rounded-xl border p-5">
       <h2 class="flex items-center gap-2 text-base font-semibold"><Icon name="lucide:settings-2" class="size-5" />تنظیمات</h2>
       <div class="space-y-3">
-        <h3 class="text-sm font-semibold">زمان مجاز تأمین و تحویل هر اولویت</h3>
+        <h3 class="text-sm font-semibold">زمان مجاز تامین و تحویل هر اولویت</h3>
         <div v-for="r in sla" :key="r.priority" class="flex flex-wrap items-center gap-3">
           <span class="w-24 text-sm">{{ r.label }}</span>
           <Input v-model.number="r.amount" type="number" min="1" class="w-28" />
@@ -94,6 +98,7 @@
 import { ApiError } from '~/services/backendApi'
 import type { FlowKpi } from '~/stores/purchaseFlow'
 
+const props = withDefaults(defineProps<{ part?: 'all' | 'report' | 'settings' }>(), { part: 'all' })
 const store = usePurchaseFlowStore()
 const auth = useAuthStore()
 const notify = useNotify()
@@ -106,8 +111,8 @@ const loading = ref(false)
 const error = ref('')
 const query = () => ({ date_from: f.date_from || undefined, date_to: f.date_to || undefined, unit: f.unit || undefined, priority: f.priority || undefined })
 const STATE: Record<string, { label: string, tone: string }> = {
-  ON_TIME: { label: 'تحویل در موعد', tone: 'bg-emerald-100 text-emerald-800' }, LATE: { label: 'تحویل با تأخیر', tone: 'bg-red-100 text-red-700' },
-  OVERDUE: { label: 'دارای تأخیر', tone: 'bg-red-100 text-red-700' }, OPEN: { label: 'در مهلت', tone: 'bg-blue-100 text-blue-800' },
+  ON_TIME: { label: 'تحویل در موعد', tone: 'bg-emerald-100 text-emerald-800' }, LATE: { label: 'تحویل با تاخیر', tone: 'bg-red-100 text-red-700' },
+  OVERDUE: { label: 'دارای تاخیر', tone: 'bg-red-100 text-red-700' }, OPEN: { label: 'در مهلت', tone: 'bg-blue-100 text-blue-800' },
 }
 const pct = (v: number | null) => (v === null || v === undefined ? '—' : `${v.toLocaleString('en-US')}٪`)
 const allowed = (p: string) => { const s = k.value?.sla.find(x => x.priority === p); return s ? `${s.amount} ${s.unit_label}` : '—' }
@@ -116,8 +121,8 @@ const cards = computed(() => {
   if (!o) return []
   return [
     { label: 'تعداد اقلام', value: o.items }, { label: 'تعداد درخواست‌ها', value: o.requests },
-    { label: 'تحویل در موعد', value: o.delivered_on_time, tone: 'text-emerald-700' }, { label: 'تحویل با تأخیر', value: o.delivered_late, tone: 'text-red-600' },
-    { label: 'دارای تأخیر (باز)', value: o.open_overdue, tone: 'text-red-600' }, { label: 'درصد تحقق زمان‌بندی تأمین', value: pct(o.attainment_pct) },
+    { label: 'تحویل در موعد', value: o.delivered_on_time, tone: 'text-emerald-700' }, { label: 'تحویل با تاخیر', value: o.delivered_late, tone: 'text-red-600' },
+    { label: 'دارای تاخیر (باز)', value: o.open_overdue, tone: 'text-red-600' }, { label: 'درصد تحقق زمان‌بندی تامین', value: pct(o.attainment_pct) },
   ]
 })
 async function load() {

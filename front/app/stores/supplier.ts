@@ -214,15 +214,7 @@ export const useSupplierStore = defineStore('suppliers', () => {
   }
   // Downloads need the Authorization header, so a plain <a href> would 401.
   async function downloadFile(ref: FileRef) {
-    const blob = await apiFetchBlob(`/suppliers/files/${ref.id}`)
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = ref.name
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    URL.revokeObjectURL(url)
+    await viewOrDownload(ref.name, () => apiFetchBlob(`/suppliers/files/${ref.id}`))
   }
 
   /** Public registration form submit (no login). */

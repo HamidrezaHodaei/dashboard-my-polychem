@@ -3,9 +3,9 @@
     class="space-y-6 py-6 md:py-8"
   >
     <AccessPageHeader
-      title="تأمین‌کنندگان"
-      description="تأمین‌کنندگان ثبت‌نام‌شده در فرم عمومی را بررسی کنید یا مورد جدیدی اضافه کنید."
-      action-label="افزودن تأمین‌کننده"
+      title="تامین‌کنندگان"
+      description="تامین‌کنندگان ثبت‌نام‌شده در فرم عمومی را بررسی کنید یا مورد جدیدی اضافه کنید."
+      action-label="افزودن تامین‌کننده"
       @action="openCreate"
     >
     <template #actions>
@@ -20,7 +20,7 @@
 
     <div class="grid gap-4 sm:grid-cols-4">
       <AccessStat
-        label="تعداد کل تأمین‌کنندگان"
+        label="تعداد کل تامین‌کنندگان"
         :value="store.stats.total"
         icon="lucide:truck"
       />
@@ -52,7 +52,7 @@
             <Input
               v-model="store.filters.search"
               dir="rtl"
-              placeholder="جستجوی تأمین‌کننده، برند یا مغازه، نام کالا، شناسه یا کد پستی..."
+              placeholder="جستجوی تامین‌کننده، برند یا مغازه، نام کالا، شناسه یا کد پستی..."
               class="w-full min-w-0 pr-9 text-right"
               @keyup.enter="applyNow"
             />
@@ -168,7 +168,7 @@
           v-if="store.loading && !store.suppliers.length"
           class="p-8 text-center text-sm text-muted-foreground"
         >
-          در حال بارگذاری تأمین‌کنندگان...
+          در حال بارگذاری تامین‌کنندگان...
         </div>
         <div
           v-else-if="store.loadError"
@@ -179,7 +179,7 @@
         <Table v-else-if="store.suppliers.length">
           <TableHeader>
             <TableRow>
-              <TableHead>تأمین‌کننده</TableHead>
+              <TableHead>تامین‌کننده</TableHead>
               <TableHead>دسته‌بندی</TableHead>
               <TableHead>راه ارتباطی</TableHead>
               <TableHead>منبع ثبت</TableHead>
@@ -195,10 +195,10 @@
             <TableRow
               v-for="s in store.suppliers"
               :key="s.id"
-               class="border-b border-slate-300/70 transition-colors odd:bg-white even:bg-slate-100 hover:bg-amber-100/70 dark:border-zinc-700 odd:bg-white even:bg-slate-100 dark:odd:bg-zinc-900 dark:even:bg-zinc-800 dark:hover:bg-amber-300/15"
+               class="border-b border-border transition-colors odd:bg-card even:bg-muted/40 hover:bg-accent data-[state=selected]:bg-muted"
             >
               <TableCell>
-                <!-- نام تأمین‌کننده + نام برند یا مغازه (شخص حقیقی) در یک خط -->
+                <!-- نام تامین‌کننده + نام برند یا مغازه (شخص حقیقی) در یک خط -->
                 <p
                   class="font-medium"
                   dir="auto"
@@ -378,7 +378,7 @@
           v-else
           class="p-8 text-center text-sm text-muted-foreground"
         >
-          تأمین‌کننده‌ای با این فیلترها پیدا نشد.
+          تامین‌کننده‌ای با این فیلترها پیدا نشد.
         </div>
       </div>
 
@@ -422,7 +422,7 @@
             </Badge>
           </div>
           <DialogDescription>
-            {{ viewing?.is_public_submission ? 'از طریق فرم عمومی ثبت تأمین‌کننده ارسال شده است.' : viewing?.created_by_name ? `ثبت‌شده توسط ${viewing.created_by_name}.` : 'مستقیماً توسط کارمند ثبت شده است.' }}
+            {{ viewing?.is_public_submission ? 'از طریق فرم عمومی ثبت تامین‌کننده ارسال شده است.' : viewing?.created_by_name ? `ثبت‌شده توسط ${viewing.created_by_name}.` : 'مستقیماً توسط کارمند ثبت شده است.' }}
           </DialogDescription>
         </DialogHeader>
 
@@ -624,7 +624,7 @@
               </div>
               <div>
                 <dt class="text-xs text-muted-foreground">
-                  ظرفیت تأمین
+                  ظرفیت تامین
                 </dt>
                 <dd dir="auto">
                   {{ viewing.capacity || '—' }}
@@ -941,7 +941,7 @@ import type { RequestReviewAction } from '~/utils/request-workflow'
 import { PAYMENT_LABELS, isFileRef } from '~/utils/supplier-form'
 import { formatJalali } from '~/utils/jalali'
 
-definePageMeta({ title: 'تأمین‌کنندگان' })
+definePageMeta({ title: 'تامین‌کنندگان' })
 
 const store = useSupplierStore()
 
@@ -1230,13 +1230,13 @@ const categoriesOpen = ref(false)
 
 /* ── delete ── */
 async function confirmDelete(s: Supplier) {
-  if (!window.confirm(`تأمین‌کننده «${s.display_name}» حذف شود؟ این کار از اینجا قابل بازگشت نیست.`)) return
+  if (!window.confirm(`تامین‌کننده «${s.display_name}» حذف شود؟ این کار از اینجا قابل بازگشت نیست.`)) return
   try {
     await store.removeSupplier(s.id)
-    notify.success(`تأمین‌کننده ${s.display_name} حذف شد.`)
+    notify.success(`تامین‌کننده ${s.display_name} حذف شد.`)
   }
   catch (err) {
-    notify.error(err instanceof ApiError ? err.message : 'حذف تأمین‌کننده انجام نشد.')
+    notify.error(err instanceof ApiError ? err.message : 'حذف تامین‌کننده انجام نشد.')
   }
 }
 </script>

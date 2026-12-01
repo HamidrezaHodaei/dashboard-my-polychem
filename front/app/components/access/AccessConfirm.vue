@@ -6,7 +6,7 @@ withDefaults(defineProps<{
   confirmLabel?: string
   tone?: 'danger' | 'default'
   loading?: boolean
-}>(), { confirmLabel: 'تأیید', tone: 'default', loading: false, description: '' })
+}>(), { confirmLabel: 'تایید', tone: 'default', loading: false, description: '' })
 
 const emit = defineEmits<{
   (e: 'update:open', value: boolean): void

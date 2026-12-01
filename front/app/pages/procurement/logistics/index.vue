@@ -201,7 +201,7 @@
             <TableRow
               v-for="a in store.applicants"
               :key="a.id"
-              class="border-b border-slate-300/70 transition-colors odd:bg-white even:bg-slate-100 hover:bg-amber-100/70 dark:border-zinc-700 dark:odd:bg-zinc-900 dark:even:bg-zinc-800 dark:hover:bg-amber-300/15"
+              class="border-b border-border transition-colors odd:bg-card even:bg-muted/40 hover:bg-accent data-[state=selected]:bg-muted"
             >
               <TableCell>
                 <p

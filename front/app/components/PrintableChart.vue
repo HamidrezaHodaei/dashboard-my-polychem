@@ -3,7 +3,8 @@
 <template>
   <Card
     ref="root"
-    class="relative"
+    class="chart-card relative"
+    dir="rtl"
   >
     <div class="print-hide absolute left-3 top-3 z-10 flex gap-0.5 opacity-50 transition-opacity hover:opacity-100">
       <Button

@@ -6,7 +6,7 @@
           <NuxtLink to="/procurement/purchases" class="hover:text-foreground">گزارشات خرید</NuxtLink>
           <Icon name="lucide:chevron-left" class="size-3" /><span>{{ req ? req.request_no : 'خرید جدید' }}</span>
         </div>
-        <h1 class="text-2xl font-semibold tracking-tight">{{ req?.subject || 'ثبت خرید جدید' }}</h1>
+        <h1 class="text-2xl font-semibold tracking-tight">{{ req?.subject || 'درخواست خرید' }}</h1>
         <div v-if="req" class="mt-2 flex flex-wrap items-center gap-2 text-sm">
           <span class="rounded-full px-2.5 py-0.5 text-xs" :class="statusTone[req.status]">{{ req.status_label }}</span>
           <span class="rounded-full px-2.5 py-0.5 text-xs" :class="reviewTone[req.review_status]">بررسی: {{ req.review_label }}</span>
@@ -110,10 +110,10 @@
               </div>
               <details class="rounded-lg bg-muted/30 p-3 text-sm">
                 <summary class="cursor-pointer font-medium">قیمت مبنا برای محاسبهٔ صرفه‌جویی (اختیاری)
-                  <Badge v-if="it.reference_approved" class="mr-2 bg-emerald-100 text-emerald-800">تأییدشده</Badge>
-                  <Badge v-else-if="it.reference_unit_price" variant="outline" class="mr-2">در انتظار تأیید</Badge>
+                  <Badge v-if="it.reference_approved" class="mr-2 bg-emerald-100 text-emerald-800">تاییدشده</Badge>
+                  <Badge v-else-if="it.reference_unit_price" variant="outline" class="mr-2">در انتظار تایید</Badge>
                 </summary>
-                <p class="mt-2 text-xs text-muted-foreground">صرفه‌جویی فقط نسبت به قیمت مبنای مشخص، مستندشده و تأییدشده محاسبه می‌شود؛ برآورد تأییدنشده مبنا نیست.</p>
+                <p class="mt-2 text-xs text-muted-foreground">صرفه‌جویی فقط نسبت به قیمت مبنای مشخص، مستندشده و تاییدشده محاسبه می‌شود؛ برآورد تاییدنشده مبنا نیست.</p>
                 <div class="mt-3 grid gap-3 sm:grid-cols-2">
                   <PurchasesField label="منبع قیمت مبنا" :error="e(`items.${i}.reference_source`)">
                     <select v-model="it.reference_source" :class="selectCls"><option :value="null">بدون قیمت مبنا</option><option v-for="s in referenceSources" :key="s.value" :value="s.value">{{ s.label }}</option></select>
@@ -121,7 +121,7 @@
                   <PurchasesField label="قیمت مبنای واحد (ریال)" :error="e(`items.${i}.reference_unit_price`)"><PurchasesMoney rial v-model="it.reference_unit_price" /></PurchasesField>
                   <PurchasesField label="مستند / شرح منبع" class="sm:col-span-2" :error="e(`items.${i}.reference_note`)"><Input v-model="it.reference_note" placeholder="مثلاً شمارهٔ قرارداد یا لیست قیمت" /></PurchasesField>
                 </div>
-                <Button v-if="it.id && it.reference_unit_price && !it.reference_approved && req?.my_actions.can_approve" size="sm" variant="outline" class="mt-3" @click="approveRef(it.id)">تأیید قیمت مبنا</Button>
+                <Button v-if="it.id && it.reference_unit_price && !it.reference_approved && req?.my_actions.can_approve" size="sm" variant="outline" class="mt-3" @click="approveRef(it.id)">تایید قیمت مبنا</Button>
               </details>
             </div>
             <Button v-if="!structureLocked" variant="outline" class="gap-2" @click="addItem"><Icon name="lucide:plus" class="size-4" />افزودن قلم کالا</Button>
@@ -146,8 +146,8 @@
             <div v-for="(q, i) in inquiries" :key="q.key" class="space-y-3 rounded-xl border p-4">
               <div class="flex items-center justify-between"><h4 class="text-sm font-semibold">استعلام {{ count(i + 1) }}</h4><Button variant="ghost" size="sm" class="text-destructive" @click="inquiries.splice(i, 1)">حذف</Button></div>
               <div class="grid gap-3 sm:grid-cols-2">
-                <PurchasesField label="تأمین‌کننده (از بانک تأمین‌کنندگان)" required :error="e(`inquiries.${i}.supplier_id`)" class="relative">
-                  <Input v-model="q.supplier_name" placeholder="جستجوی نام تأمین‌کننده…" @input="searchSup(q)" @focus="searchSup(q)" />
+                <PurchasesField label="تامین‌کننده (از بانک تامین‌کنندگان)" required :error="e(`inquiries.${i}.supplier_id`)" class="relative">
+                  <Input v-model="q.supplier_name" placeholder="جستجوی نام تامین‌کننده…" @input="searchSup(q)" @focus="searchSup(q)" />
                   <ul v-if="q.options.length" class="absolute z-20 mt-1 max-h-48 w-full overflow-auto rounded-md border bg-background shadow">
                     <li v-for="o in q.options" :key="o.id" class="cursor-pointer px-3 py-2 text-sm hover:bg-muted" @click="pickSupplier(q, o)">{{ o.name }}<span v-if="o.category" class="text-xs text-muted-foreground"> — {{ o.category }}</span></li>
                   </ul>
@@ -212,8 +212,8 @@
                 </div>
                 <p v-if="e('reasons')" class="text-xs text-destructive">{{ e('reasons') }}</p>
               </div>
-              <p v-if="notLowest" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">تأمین‌کنندهٔ انتخابی کمترین قیمت را نداده است؛ ثبت توضیح الزامی است.</p>
-              <PurchasesField label="توضیح انتخاب تأمین‌کننده" :required="notLowest" :error="e('note')"><Textarea v-model="sel.note" rows="3" /></PurchasesField>
+              <p v-if="notLowest" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">تامین‌کنندهٔ انتخابی کمترین قیمت را نداده است؛ ثبت توضیح الزامی است.</p>
+              <PurchasesField label="توضیح انتخاب تامین‌کننده" :required="notLowest" :error="e('note')"><Textarea v-model="sel.note" rows="3" /></PurchasesField>
               <div v-if="selectedQuote" class="space-y-2">
                 <Label class="font-semibold">قیمت نهایی توافق‌شده (واحد، ریال)</Label>
                 <div v-for="it in req.items" :key="it.id" class="grid items-center gap-2 sm:grid-cols-[1fr_220px]">
@@ -223,7 +223,7 @@
                 <p class="text-sm font-medium">جمع توافقی اقلام: {{ money(agreedTotal) }}</p>
               </div>
               <div v-if="req?.status === 'PURCHASING' && req.my_actions.can_send_to_finance" class="flex flex-wrap items-center gap-3 rounded-lg border border-cyan-300 bg-cyan-50 p-3 text-sm text-cyan-900">
-                <span>تأمین‌کننده و قیمت‌ها ثبت شده است. برای ادامه، درخواست را به مالی ارسال کنید.</span>
+                <span>تامین‌کننده و قیمت‌ها ثبت شده است. برای ادامه، درخواست را به مالی ارسال کنید.</span>
                 <Button size="sm" :disabled="saving" @click="sendToFinance">ارسال به مالی</Button>
               </div>
               <p v-else-if="req?.sent_to_finance_at" class="rounded-lg bg-cyan-50 p-3 text-sm text-cyan-900">این درخواست در تاریخ {{ req.sent_to_finance_at }} به مالی ارسال شده است.</p>
@@ -232,9 +232,9 @@
 
           <!-- 6: result -->
           <section v-show="step === 5" class="space-y-4">
-            <p v-if="!req?.selected_inquiry_id" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">ابتدا تأمین‌کنندهٔ برنده را انتخاب کنید.</p>
+            <p v-if="!req?.selected_inquiry_id" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">ابتدا تامین‌کنندهٔ برنده را انتخاب کنید.</p>
             <template v-else>
-              <p v-if="!req.sent_to_finance_at" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">برای ثبت نهایی خرید، ابتدا درخواست باید «ارسال به مالی» شود (در مرحلهٔ انتخاب تأمین‌کننده). تا آن زمان فقط پیش‌نویس ذخیره می‌شود.</p>
+              <p v-if="!req.sent_to_finance_at" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">برای ثبت نهایی خرید، ابتدا درخواست باید «ارسال به مالی» شود (در مرحلهٔ انتخاب تامین‌کننده). تا آن زمان فقط پیش‌نویس ذخیره می‌شود.</p>
               <div class="grid gap-4 sm:grid-cols-2">
                 <PurchasesField label="تاریخ انجام خرید" required :error="e('purchase_date')"><JalaliDateInput v-model="result.purchase_date" /></PurchasesField>
                 <PurchasesField label="وضعیت تحویل کالا" required :error="e('delivery_status')">
@@ -250,7 +250,7 @@
                       <td class="p-2"><PurchasesMoney v-model="result.qty[it.id]" :decimals="3" /></td>
                       <td class="p-2"><PurchasesMoney rial v-model="result.price[it.id]" /></td>
                       <td class="p-2 text-center">{{ money((result.qty[it.id] || 0) * (result.price[it.id] || 0)) }}</td>
-                      <td class="p-2 text-center" :class="(saving_of(it) ?? 0) < 0 && 'text-destructive'">{{ saving_of(it) === null ? 'بدون قیمت مبنای تأییدشده' : money(saving_of(it)) }}</td>
+                      <td class="p-2 text-center" :class="(saving_of(it) ?? 0) < 0 && 'text-destructive'">{{ saving_of(it) === null ? 'بدون قیمت مبنای تاییدشده' : money(saving_of(it)) }}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -314,7 +314,7 @@
       <DialogContent dir="rtl">
         <DialogHeader><DialogTitle>{{ noteAction === 'cancel' ? 'لغو خرید' : 'ارسال برای اصلاح' }}</DialogTitle></DialogHeader>
         <PurchasesField :label="noteAction === 'cancel' ? 'علت لغو' : 'موارد اصلاحی'" required :error="noteError"><Textarea v-model="noteText" rows="3" /></PurchasesField>
-        <DialogFooter><Button variant="outline" @click="noteOpen = false">انصراف</Button><Button @click="submitNote">تأیید</Button></DialogFooter>
+        <DialogFooter><Button variant="outline" @click="noteOpen = false">انصراف</Button><Button @click="submitNote">تایید</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   </ContainerWrapper>
@@ -497,7 +497,7 @@ async function save(complete: boolean, silent = false): Promise<boolean> {
   finally { saving.value = false }
 }
 
-const nextLabel = computed(() => (step.value === 2 ? 'ثبت و ارسال به مرحله استعلام' : step.value === 3 ? 'نهایی‌کردن استعلام‌ها' : step.value === 4 ? 'ثبت تأمین‌کنندهٔ برنده' : step.value === 5 ? 'ثبت نهایی خرید' : 'ثبت و مرحلهٔ بعد'))
+const nextLabel = computed(() => (step.value === 2 ? 'ثبت و ارسال به مرحله استعلام' : step.value === 3 ? 'نهایی‌کردن استعلام‌ها' : step.value === 4 ? 'ثبت تامین‌کنندهٔ برنده' : step.value === 5 ? 'ثبت نهایی خرید' : 'ثبت و مرحلهٔ بعد'))
 async function next() {
   if (!(await save(true))) return
   if (step.value === 2 && req.value && ['ENTERING', 'NEEDS_REVISION', 'DRAFT'].includes(req.value.status)) {
@@ -553,8 +553,8 @@ function saving_of(it: PurchaseItem & { id: number }): number | null {
 /* ── actions ── */
 async function approveRef(itemId: number) {
   if (!req.value) return
-  try { hydrate(await store.action(req.value.id, 'approve-reference', { item_ids: [itemId] })); notify.success('قیمت مبنا تأیید شد') }
-  catch (err) { notify.error('تأیید انجام نشد', err instanceof ApiError ? err.message : undefined) }
+  try { hydrate(await store.action(req.value.id, 'approve-reference', { item_ids: [itemId] })); notify.success('قیمت مبنا تایید شد') }
+  catch (err) { notify.error('تایید انجام نشد', err instanceof ApiError ? err.message : undefined) }
 }
 const noteOpen = ref(false)
 const noteAction = ref<'cancel' | 'send-back'>('cancel')
@@ -580,8 +580,8 @@ const summaryRows = computed<[string, string | number | null][]>(() => {
     ['تاریخ ثبت', r.request_date_jalali], ['موضوع', r.subject], ['اولویت', r.priority_label], ['علت و ضرورت', r.reason],
     ['بودجه پیش‌بینی‌شده', r.budget_amount === null ? null : money(r.budget_amount)], ['مبلغ برآوردی', r.estimated_total === null ? null : money(r.estimated_total)],
     ['تاریخ موردنیاز', r.required_date_jalali], ['محل تحویل', r.delivery_location],
-    ['تأمین‌کنندهٔ منتخب', r.inquiries.find(q => q.is_selected)?.supplier_name ?? null], ['علت انتخاب', r.selection_reason_labels?.join('، ') || null],
-    ['مبلغ نهایی', r.final_amount === null ? null : money(r.final_amount)], ['وضعیت تحویل', r.delivery_label], ['صرفه‌جویی', r.savings === null ? 'بدون قیمت مبنای تأییدشده' : money(r.savings)],
+    ['تامین‌کنندهٔ منتخب', r.inquiries.find(q => q.is_selected)?.supplier_name ?? null], ['علت انتخاب', r.selection_reason_labels?.join('، ') || null],
+    ['مبلغ نهایی', r.final_amount === null ? null : money(r.final_amount)], ['وضعیت تحویل', r.delivery_label], ['صرفه‌جویی', r.savings === null ? 'بدون قیمت مبنای تاییدشده' : money(r.savings)],
     ['ثبت‌کننده', r.creator_name],
   ]
 })
@@ -597,11 +597,8 @@ function firstOpenStep(r: PurchaseRequest) {
 
 onMounted(async () => {
   await store.loadMeta().catch(() => {})
-  if (idParam.value === 'new') {
-    if (!store.can('create')) { loadError.value = 'مجوز ثبت خرید ندارید.'; return }
-    basic.request_date = todayIso()
-    return
-  }
+  // registering a purchase request is no longer possible from procurement (the page only reviews existing ones)
+  if (idParam.value === 'new' || !Number.isFinite(Number(idParam.value))) { await navigateTo('/procurement/purchases', { replace: true }); return }
   try {
     const r = await store.fetchOne(Number(idParam.value))
     hydrate(r)

@@ -16,7 +16,7 @@ export interface FlowMeta {
   subjects: FlowOpt[]
   pay_methods: FlowOpt[]
   sla: { priority: string, label: string, amount: number, unit: 'DAYS' | 'HOURS' }[]
-  my_permissions: Record<'read' | 'warehouse' | 'procure' | 'manager' | 'finance' | 'settings' | 'manage_catalog', boolean>
+  my_permissions: Record<'read' | 'warehouse' | 'procure' | 'manager' | 'finance' | 'settings' | 'manage_catalog' | 'delete', boolean>
   today: string
 }
 
@@ -31,7 +31,68 @@ export interface FlowTiming {
   on_time: boolean | null
   overdue: boolean
 }
+export type PayModel = 'FULL_CASH' | 'STAGED' | 'CHEQUE' | 'CASH_CHEQUE'
+export const PAY_MODELS: { value: PayModel, label: string, hint: string }[] = [
+  { value: 'FULL_CASH', label: 'پرداخت کامل نقدی', hint: 'تمام مبلغ یک‌جا و نقدی' },
+  { value: 'STAGED', label: 'پیش‌پرداخت و تسویهٔ مرحله‌ای', hint: 'چند مرحله؛ بخشی قبل و بخشی بعد از تحویل' },
+  { value: 'CHEQUE', label: 'پرداخت اعتباری با چک', hint: 'یک یا چند چک' },
+  { value: 'CASH_CHEQUE', label: 'بخشی نقدی، بخشی چک', hint: 'ترکیب نقد و چک' },
+]
+export interface PayStage {
+  id: number | null
+  kind: 'CASH' | 'CHEQUE'
+  kind_label: string
+  timing: 'BEFORE_DELIVERY' | 'AFTER_DELIVERY'
+  timing_label: string
+  amount: number
+  covered?: number
+  remaining?: number
+  done?: boolean
+  due_date: string | null
+  due_date_jalali?: string | null
+  note: string | null
+}
+export interface FlowTransaction {
+  id: number
+  stage_id: number | null
+  method: 'CASH' | 'CHEQUE'
+  method_label: string
+  amount: number
+  counts: boolean
+  paid_date_jalali: string | null
+  payment_ref: string | null
+  receipt_file: PFile | null
+  cheque_file: PFile | null
+  cheque_no: string | null
+  cheque_issue_date_jalali: string | null
+  cheque_due_date_jalali: string | null
+  cheque_bank: string | null
+  cheque_status: 'ISSUED' | 'CLEARED' | 'BOUNCED' | 'CANCELLED' | null
+  cheque_status_label: string | null
+  note: string | null
+  recorded_by_name: string | null
+  recorded_at: string | null
+}
+export interface FlowFin {
+  total: number
+  covered: number
+  balance: number
+  status: 'UNPAID' | 'PARTIAL' | 'SETTLED'
+  status_label: string
+  model: PayModel | null
+  model_label: string | null
+  cash_paid: number
+  cheque_issued: number
+  cheque_cleared: number
+  cheque_pending: number
+  pre_open: boolean
+  post_open: boolean
+  stages: PayStage[]
+}
 export interface FlowQuote {
+  payment_model?: PayModel | null
+  payment_model_label?: string | null
+  stages?: PayStage[]
   id: number
   supplier_id: number | null
   supplier_name: string
@@ -99,12 +160,21 @@ export interface FlowItem {
   receipt: PFile | null
   receipt_missing: boolean
   timing: FlowTiming | null
-  can: Record<'set_supply_place' | 'edit_quotes' | 'submit_to_manager' | 'decide' | 'pay' | 'ship' | 'deliver' | 'upload_receipt' | 'cancel', boolean>
+  can: Record<'set_supply_place' | 'edit_quotes' | 'submit_to_manager' | 'decide' | 'pay' | 'cheque_status' | 'follow_up' | 'partial_deliver' | 'ship' | 'deliver' | 'upload_receipt' | 'cancel', boolean>
   quotes?: FlowQuote[]
   selected_quote_id?: number | null
   selected_total?: number | null
   payment_method?: string | null
+  delivery_due_date?: string | null
+  delivery_due_date_jalali?: string | null
+  responsible_user_id?: number | null
+  delivered_quantity?: number
+  remaining_quantity?: number
+  last_followup_at?: string | null
+  last_followup_note?: string | null
   payment?: FlowPayment | null
+  fin?: FlowFin | null
+  transactions?: FlowTransaction[]
 }
 export interface FlowEvent {
   id: number
@@ -126,6 +196,8 @@ export interface FlowRequest {
   requester_name: string
   request_date: string
   request_date_jalali: string
+  request_date?: string
+  registered_at?: string | null
   required_date: string
   required_date_jalali: string
   submitted_at: string | null
@@ -163,3 +235,33 @@ export function fmtHours(h: number | null | undefined): string {
   return h < 0 ? `${text} گذشته` : text
 }
 export const fmtMoney = (n: number | null | undefined) => (n === null || n === undefined ? '—' : `${Number(n).toLocaleString('en-US')} ریال`)
+
+export interface ReminderRow {
+  item_id: number
+  request_id: number
+  request_no: string
+  item_name: string
+  quantity: number
+  unit: string | null
+  delivered_quantity: number
+  remaining_quantity: number
+  requested_at: string
+  due_date: string
+  due_date_jalali: string
+  days_left: number
+  band: 'normal' | 'yellow' | 'orange' | 'red' | 'overdue'
+  status: string
+  status_label: string
+  responsible_id: number | null
+  responsible_name: string | null
+  last_followup_at: string | null
+  critical: boolean
+}
+export interface ReminderConfig {
+  enabled: boolean
+  offsets: number[]
+  overdue_every_days: number
+  run_hour: number
+  extra_user_ids: number[]
+  notify_managers: boolean
+}

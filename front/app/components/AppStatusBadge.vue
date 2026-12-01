@@ -10,5 +10,5 @@ const toneClass: Record<Tone, string> = {
 </script>
 
 <template>
-  <span class="rounded-full px-2.5 py-1 text-xs font-medium" :class="toneClass[tone]">{{ label }}</span>
+  <span class="rounded-lg px-2.5 py-1 text-xs font-medium border-2 border-[color-mix(in_oklab,var(--card)_84%,var(--foreground))] shadow-[0_1px_3px_color-mix(in_oklab,var(--foreground)_16%,transparent)]" :class="toneClass[tone]">{{ label }}</span>
 </template>

@@ -14,6 +14,7 @@
       />
       <WmsUiToastHost />
       <AppConfirmDialog />
+      <AppFilePreview />
       <PwaStatus />
     </ClientOnly>
   </AppConfigProvider>

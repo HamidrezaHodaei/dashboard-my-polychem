@@ -17,7 +17,7 @@ COMMERCIAL = {
     "ACQUIRED": "مشتری جذب شده", "REPEAT_ACTIVE": "مشتری تکرار شونده - فعال",
     "INACTIVE_LOST": "غیرفعال - از دست رفته", "POTENTIAL": "بالقوه",
 }
-REVIEW = {"PENDING": "در انتظار بررسی", "APPROVED": "تأیید", "REJECTED": "رد درخواست",
+REVIEW = {"PENDING": "در انتظار بررسی", "APPROVED": "تایید", "REJECTED": "رد درخواست",
           "NEEDS_EDIT": "نیازمند ویرایش", "SUSPENDED": "تعلیق"}
 PARTY_TYPE = {"LEGAL": "شخص حقوقی", "INDIVIDUAL": "شخص حقیقی"}
 SUPPLIER_STATUS = {"ACTIVE": "فعال", "SEMI_ACTIVE": "نیمه‌فعال", "INACTIVE": "غیرفعال"}
@@ -71,7 +71,7 @@ def customers_table(customers) -> tuple[str, list[str], list[list]]:
 
 
 def suppliers_table(suppliers) -> tuple[str, list[str], list[list]]:
-    headers = ["نام تأمین‌کننده", "نوع", "دسته", "زیردسته", "افراد تماس", "شماره تماس", "وضعیت", "کیفیت",
+    headers = ["نام تامین‌کننده", "نوع", "دسته", "زیردسته", "افراد تماس", "شماره تماس", "وضعیت", "کیفیت",
                "وضعیت درخواست", "ثبت‌کننده", "تاریخ و ساعت ثبت"]
     rows = []
     for s in suppliers:
@@ -81,7 +81,7 @@ def suppliers_table(suppliers) -> tuple[str, list[str], list[list]]:
             names, phones, SUPPLIER_STATUS.get(_val(s.status), ""), QUALITY.get(_val(s.quality), "") if s.quality else "",
             REVIEW.get(s.review_status, ""), creator_display(s) or "", stamp(s.created_at),
         ])
-    return "تأمین‌کنندگان", headers, rows
+    return "تامین‌کنندگان", headers, rows
 
 
 def logistics_table(applicants) -> tuple[str, list[str], list[list]]:
@@ -109,13 +109,13 @@ def sales_table(sales: list[dict]) -> tuple[str, list[str], list[list]]:
 
 
 REQUEST_SAMPLE_STATUS = {
-    "DRAFT": "پیش‌نویس", "NEW_REQUEST": "درخواست جدید", "PENDING_APPROVAL": "در انتظار تأیید", "APPROVED": "تأیید شده",
+    "DRAFT": "پیش‌نویس", "NEW_REQUEST": "درخواست جدید", "PENDING_APPROVAL": "در انتظار تایید", "APPROVED": "تایید شده",
     "REJECTED": "رد شده", "ON_HOLD": "متوقف", "DISPATCHED": "ارسال شده", "AWAITING_FEEDBACK": "در انتظار بازخورد",
     "COMPLETED": "تکمیل شده", "CONVERTED": "تبدیل به فروش", "CANCELLED": "لغو شده",
 }
 REQUEST_SAMPLE_PRIORITY = {"LOW": "کم", "NORMAL": "عادی", "HIGH": "زیاد", "URGENT": "فوری"}
 REQUEST_SAMPLE_FEEDBACK = {
-    "ACCEPTED": "تأیید شد", "REJECTED": "تأیید نشد", "ACCEPTED_WITH_CONDITIONS": "تأیید مشروط",
+    "ACCEPTED": "تایید شد", "REJECTED": "تایید نشد", "ACCEPTED_WITH_CONDITIONS": "تایید مشروط",
     "UNDER_EVALUATION": "در حال بررسی", "NO_RESPONSE": "بدون پاسخ",
 }
 

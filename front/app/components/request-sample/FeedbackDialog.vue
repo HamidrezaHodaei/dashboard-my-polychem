@@ -29,8 +29,8 @@
             <SelectTrigger class="w-full"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="none">نامشخص</SelectItem>
-              <SelectItem value="yes">مورد تأیید است</SelectItem>
-              <SelectItem value="no">مورد تأیید نیست</SelectItem>
+              <SelectItem value="yes">مورد تایید است</SelectItem>
+              <SelectItem value="no">مورد تایید نیست</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -44,7 +44,7 @@
           <p v-if="err.customer_comments" class="text-xs text-destructive">{{ err.customer_comments }}</p>
         </div>
         <div v-if="f.feedback_status === 'REJECTED'" class="space-y-1.5 sm:col-span-2">
-          <Label>دلیل عدم تأیید <span class="text-destructive">*</span></Label>
+          <Label>دلیل عدم تایید <span class="text-destructive">*</span></Label>
           <Textarea v-model="f.rejection_reason" rows="2" dir="rtl" :aria-invalid="!!err.rejection_reason" />
           <p v-if="err.rejection_reason" class="text-xs text-destructive">{{ err.rejection_reason }}</p>
         </div>
@@ -61,7 +61,7 @@
           <input ref="input" type="file" class="hidden" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.csv,.txt" @change="onFiles">
         </div>
       </div>
-      <p v-if="f.feedback_status === 'REJECTED'" class="rounded-lg bg-muted/40 p-2 text-xs text-muted-foreground">با «تأیید نشد» درخواست با همین نتیجه بسته می‌شود؛ برای نمونهٔ اصلاح‌شده می‌توانید یک درخواست جدید مرتبط ایجاد کنید.</p>
+      <p v-if="f.feedback_status === 'REJECTED'" class="rounded-lg bg-muted/40 p-2 text-xs text-muted-foreground">با «تایید نشد» درخواست با همین نتیجه بسته می‌شود؛ برای نمونهٔ اصلاح‌شده می‌توانید یک درخواست جدید مرتبط ایجاد کنید.</p>
       <DialogFooter class="gap-2 sm:justify-start">
         <Button :disabled="saving || uploading" @click="submit">ثبت بازخورد</Button>
         <Button variant="outline" :disabled="saving" @click="emit('update:open', false)">انصراف</Button>
@@ -109,7 +109,7 @@ async function submit() {
   Object.keys(err).forEach(k => delete err[k])
   if (!f.feedback_date) err.feedback_date = 'تاریخ بازخورد الزامی است.'
   else if (f.feedback_date > todayIso()) err.feedback_date = 'تاریخ بازخورد نمی‌تواند در آینده باشد.'
-  if (f.feedback_status === 'REJECTED' && !f.rejection_reason.trim()) err.rejection_reason = 'دلیل عدم تأیید الزامی است.'
+  if (f.feedback_status === 'REJECTED' && !f.rejection_reason.trim()) err.rejection_reason = 'دلیل عدم تایید الزامی است.'
   if (f.feedback_status === 'ACCEPTED_WITH_CONDITIONS' && !f.customer_comments.trim()) err.customer_comments = 'شرایط مشتری را بنویسید.'
   if (Object.keys(err).length) return
   uploading.value = true

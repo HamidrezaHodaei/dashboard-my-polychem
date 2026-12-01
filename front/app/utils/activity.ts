@@ -92,13 +92,13 @@ const MODULE_LABELS: Record<string, string> = {
   procurement: 'تدارکات',
   correspondence: 'مکاتبات سازمانی',
   customers: 'مشتریان',
-  suppliers: 'تأمین‌کنندگان',
+  suppliers: 'تامین‌کنندگان',
   purchases: 'خرید',
   request_samples: 'درخواست نمونه',
 }
 const ENTITY_LABELS: Record<string, string> = {
   user: 'کاربر', role: 'نقش', team: 'تیم', department: 'دپارتمان', organization: 'سازمان',
-  task: 'وظیفه', customer: 'مشتری', supplier: 'تأمین‌کننده', mail: 'نامه', thread: 'مکاتبه',
+  task: 'وظیفه', customer: 'مشتری', supplier: 'تامین‌کننده', mail: 'نامه', thread: 'مکاتبه',
 }
 const DEVICE_LABELS: Record<string, string> = { desktop: 'رایانه', mobile: 'موبایل', tablet: 'تبلت' }
 const LOGOUT_REASONS: Record<string, string> = {

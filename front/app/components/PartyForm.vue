@@ -21,7 +21,7 @@ const form = reactive({
 
 const typeOptions = [
   { value: 'customer', label: 'مشتری' },
-  { value: 'supplier', label: 'تأمین‌کننده' },
+  { value: 'supplier', label: 'تامین‌کننده' },
   { value: 'person', label: 'شخص' },
   { value: 'company', label: 'شرکت' },
 ]

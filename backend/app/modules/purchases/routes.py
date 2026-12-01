@@ -7,14 +7,14 @@ may do is decided in services.py / reports.py by `procurement.purchase.<action>`
     POST   /files                     upload an attachment -> {id, name, size}
     GET    /files/<id>                download an attachment
     GET    /                          list (filters + server-side sort/pagination, ?kpi= for KPI details)
-    POST   /                          create a draft (step 1 data may be partial)
+    (registering a new purchase request was removed from procurement; the warehouse module registers them)
     GET    /<id>
     PUT    /<id>/basic|items|budget|inquiries|selection|result      save a wizard step (`complete` true = validate it)
     POST   /<id>/submit               steps 1-3 done -> quotation stage (also resubmit after a revision)
     POST   /<id>/cancel               {note}
     POST   /<id>/send-back            {note}  (needs approve) -> needs revision / reopens a closed one
     POST   /<id>/approve-reference    {item_ids}  (needs approve)
-    DELETE /<id>                      soft delete (drafts / cancelled only)
+    DELETE /<id>                      soft delete (admin or `delete` permission, any status)
     GET    /dashboard                 KPIs, groups, trends, supplier performance
     GET    /export?kind=&format=      xlsx download, or format=json for the print / PDF view
 """
@@ -149,13 +149,6 @@ def list_():
         g.current_user, f, page=page, per_page=per_page, sort=request.args.get("sort", "created_at"),
         direction="asc" if request.args.get("direction") == "asc" else "desc", kpi=request.args.get("kpi") or None)
     return success_response(data=rows, meta={"page": page, "per_page": per_page, "total": total})
-
-
-@bp.post("")
-@require_authenticated
-def create():
-    req = services.create_request(g.current_user, BasicIn.model_validate(_json()), request.remote_addr)
-    return _ok(req, 201)
 
 
 @bp.get("/dashboard")

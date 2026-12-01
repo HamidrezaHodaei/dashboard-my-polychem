@@ -2,7 +2,7 @@
   <ContainerWrapper class="space-y-6 py-6 md:py-8">
     <AccessPageHeader
       title="درخواست نمونه محصول (Request Sample)"
-      description="ثبت و پیگیری درخواست نمونه: تأیید مدیر، ارسال، پیگیری مشتری، بازخورد و تبدیل به فروش."
+      description="ثبت و پیگیری درخواست نمونه: تایید مدیر، ارسال، پیگیری مشتری، بازخورد و تبدیل به فروش."
       :action-label="store.canCreate ? 'ثبت درخواست جدید' : undefined"
       @action="openCreate"
     >
@@ -275,7 +275,7 @@ watch(wizardOpen, (v) => { if (v) wizardLoaded.value = true })
 function openCreate() { editingId.value = null; wizardOpen.value = true }
 function openEdit(id: number) { editingId.value = id; wizardOpen.value = true }
 async function onSaved(id: number, submitted: boolean) {
-  notify.success(submitted ? 'درخواست ثبت و برای تأیید ارسال شد.' : 'پیش‌نویس ذخیره شد.')
+  notify.success(submitted ? 'درخواست ثبت و برای تایید ارسال شد.' : 'پیش‌نویس ذخیره شد.')
   await Promise.all([store.load(), store.loadAnalytics(), store.loadOptions()])
   if (submitted) await navigateTo(`/crm/request-samples/${id}`)
 }

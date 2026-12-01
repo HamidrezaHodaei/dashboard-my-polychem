@@ -79,8 +79,8 @@
     <!-- Suppliers -->
     <WmsUiCard v-else-if="activeTab === 'suppliers'" :padded="false">
       <div class="flex items-center justify-between border-b border-line p-4">
-        <p class="text-sm text-ink-faint">{{ masterData.suppliers.length }} تأمین‌کننده</p>
-        <WmsUiButton size="sm" variant="primary" @click="supplierModal = { open: true, item: null }">افزودن تأمین‌کننده</WmsUiButton>
+        <p class="text-sm text-ink-faint">{{ masterData.suppliers.length }} تامین‌کننده</p>
+        <WmsUiButton size="sm" variant="primary" @click="supplierModal = { open: true, item: null }">افزودن تامین‌کننده</WmsUiButton>
       </div>
       <WmsUiTable :columns="supplierColumns" :rows="masterData.suppliers" row-key="id">
         <template #cell-code="{ row }"><span class="data-code">{{ row.code }}</span></template>
@@ -137,7 +137,7 @@ const tabs = [
   { label: 'کالاها', value: 'items' },
   { label: 'دسته‌بندی‌ها', value: 'categories' },
   { label: 'واحدها', value: 'units' },
-  { label: 'تأمین‌کنندگان', value: 'suppliers' },
+  { label: 'تامین‌کنندگان', value: 'suppliers' },
   { label: 'کارمندان', value: 'employees' },
   { label: 'قوانین موجودی', value: 'rules' }
 ]

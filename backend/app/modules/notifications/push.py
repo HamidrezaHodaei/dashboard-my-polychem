@@ -494,6 +494,93 @@ def send_test(user_id: int, sub_id: int) -> dict:
     return {"ok": ok, "status": status, "error": None if ok else (error or "ارسال ناموفق بود.")}
 
 
+def send_real_test(user_id: int, sub_id: int) -> dict:
+    """Run a REAL notification through the full production path (notify -> commit -> outbox -> send) and
+    report what happened to its delivery. Unlike send_test (a direct send), this exercises the same code a
+    purchase / task notification uses, so it shows where the real path breaks."""
+    from app.modules.notifications import services as notif_services
+
+    sub = db.session.get(PushSubscription, sub_id)
+    if sub is None or sub.user_id != user_id or sub.disabled_at is not None:
+        raise InvalidInputError("دستگاه پیدا نشد.", "id")
+    n = notif_services.notify(
+        user_id, "SYSTEM_TEST", "آزمایش مسیر کامل اعلان",
+        "این یک اعلان واقعی از سرور است؛ اگر آن را در نوار اعلان دستگاه می‌بینید، مسیر کامل کار می‌کند.",
+        link="/settings/notifications",
+    )
+    db.session.commit()
+    g.pop(_PENDING, None)  # we dispatch it ourselves below; the after_request hook must not send it twice
+    ids = queue_for([n.id])
+    process(ids)
+    row = db.session.query(PushDelivery).filter_by(notification_id=n.id, subscription_id=sub.id).one_or_none()
+    if row is None:
+        reason = "preference_off" if (not get_settings(user_id).push_enabled
+                                      or catalog.category_of("SYSTEM_TEST") in disabled_categories(user_id)) else "not_queued"
+        return {"ok": False, "stage": "queue", "status": None, "http_status": None, "error": reason}
+    return {
+        "ok": row.status == "SENT", "stage": "send", "status": row.status,
+        "http_status": row.http_status, "error": row.last_error,
+    }
+
+
+def diagnostics(user_id: int) -> dict:
+    """Everything needed to see WHERE a push stops, with no secrets: server configuration, this user's
+    devices and settings, and the outcome of this user's latest deliveries."""
+    cfg = current_app.config
+    subject = cfg.get("VAPID_SUBJECT") or ""
+    try:
+        import pywebpush  # noqa: F401
+        lib = True
+    except ImportError:
+        lib = False
+    now = _utcnow()
+    devices = db.session.query(PushSubscription).filter(PushSubscription.user_id == user_id).all()
+    rows = (
+        db.session.query(PushDelivery, Notification.type)
+        .join(Notification, Notification.id == PushDelivery.notification_id)
+        .filter(Notification.user_id == user_id)
+        .order_by(PushDelivery.id.desc()).limit(15).all()
+    )
+    stuck = db.session.query(db.func.count(PushDelivery.id)).join(
+        Notification, Notification.id == PushDelivery.notification_id
+    ).filter(
+        Notification.user_id == user_id, PushDelivery.status == "PENDING",
+        PushDelivery.next_attempt_at < now - timedelta(minutes=5),
+    ).scalar() or 0
+    s = get_settings(user_id)
+    return {
+        "server": {
+            "vapid_public_key": bool(cfg.get("VAPID_PUBLIC_KEY")),
+            "vapid_private_key": bool(cfg.get("VAPID_PRIVATE_KEY")),
+            "vapid_subject": bool(subject),
+            # push services (Apple especially) reject a VAPID "sub" that is not a real mailto:/https: address
+            "vapid_subject_valid": bool(re.match(r"^(mailto:[^@\s]+@[^@\s]+\.[^@\s]+|https://\S+)$", subject))
+                                   and "your-domain" not in subject and "example" not in subject,
+            "pywebpush_installed": lib,
+            "async_send": bool(cfg.get("PUSH_ASYNC", True)),
+            "cron_token_set": bool(cfg.get("PUSH_CRON_TOKEN")),
+        },
+        "user": {
+            "push_enabled": s.push_enabled,
+            "disabled_categories": sorted(disabled_categories(user_id)),
+            "quiet_enabled": s.quiet_enabled,
+            "devices_active": sum(1 for d in devices if d.disabled_at is None),
+            "devices_disabled": [
+                {"label": d.device_label, "reason": d.disabled_reason} for d in devices if d.disabled_at is not None
+            ],
+        },
+        "pending_overdue": int(stuck),  # >0 while the cron is not running: queued pushes are waiting for it
+        "recent": [
+            {
+                "id": d.id, "type": t, "status": d.status, "attempts": d.attempts, "http_status": d.http_status,
+                "error": d.last_error,
+                "at": None if d.created_at is None else d.created_at.replace(tzinfo=timezone.utc).isoformat(),
+            }
+            for d, t in rows
+        ],
+    }
+
+
 # ── outbox ──────────────────────────────────────────────────────────────────────────────────────
 def queue_for(notification_ids: list[int]) -> list[int]:
     """Create outbox rows for freshly committed notifications; returns the ids that are due right now."""
@@ -566,6 +653,17 @@ def prune(days: int = 30) -> int:
     return int(n or 0)
 
 
+def _purchase_reminders() -> int:
+    """Delivery-countdown reminders of the purchase flow (idempotent; gated by the configured run hour)."""
+    try:
+        from app.modules.purchases import reminders
+        return int(reminders.run(respect_hour=True).get("sent", 0))
+    except Exception:  # noqa: BLE001 - never let reminders break the push tick
+        db.session.rollback()
+        log.exception("purchase delivery reminders failed")
+        return 0
+
+
 def tick() -> dict:
     """What the cron runs: reminders for people who have a device, then everything that is due."""
     from app.core.users.models import User
@@ -577,6 +675,7 @@ def tick() -> dict:
         ).distinct().all()
     ]
     made = 0
+    reminders_made = _purchase_reminders()
     for uid in user_ids:
         try:
             made += services.run_generators(uid)
@@ -585,7 +684,7 @@ def tick() -> dict:
             log.exception("reminder generation failed for user %s", uid)
     flush_pending(inline=True)
     stats = process_due()
-    stats.update({"users": len(user_ids), "reminders": made, "pruned": prune()})
+    stats.update({"users": len(user_ids), "reminders": made, "purchase_reminders": reminders_made, "pruned": prune()})
     return stats
 
 

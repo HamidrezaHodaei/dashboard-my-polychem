@@ -60,10 +60,10 @@ def due_reminder(req: RequestSample, today: date) -> tuple[str, int | None, str,
     who = f" ({customer})" if customer else ""
     if req.status in SHIP_STATUSES:
         return ("ship", _owner(req), "نمونه هنوز ارسال نشده است",
-                f"درخواست نمونهٔ {code}{who} تأیید شده اما اطلاعات ارسال آن ثبت نشده است. پس از تحویل نمونه به واحد ارسال / شرکت حمل، «ارسال‌شده» را ثبت کنید.")
+                f"درخواست نمونهٔ {code}{who} تایید شده اما اطلاعات ارسال آن ثبت نشده است. پس از تحویل نمونه به واحد ارسال / شرکت حمل، «ارسال‌شده» را ثبت کنید.")
     if req.status == S.DISPATCHED.value:
-        return ("deliver", _owner(req), "تحویل نمونه به مشتری تأیید نشده است",
-                f"نمونهٔ درخواست {code}{who} ارسال شده اما دریافت آن توسط مشتری هنوز تأیید نشده است.")
+        return ("deliver", _owner(req), "تحویل نمونه به مشتری تایید نشده است",
+                f"نمونهٔ درخواست {code}{who} ارسال شده اما دریافت آن توسط مشتری هنوز تایید نشده است.")
     if req.status == S.AWAITING_FEEDBACK.value and req.fb_status in OPEN_FEEDBACK:
         latest = req.followups[-1] if req.followups else None
         nxt = latest.next_followup_date if latest else None

@@ -59,7 +59,8 @@ export interface TaskEntity {
   dueDate: string
   /** Optional time of the deadline, "HH:MM", Tehran time. */
   dueTime: string
-  progress: number
+  /** done checklist items / all items, in %. null = the task has no checklist (nothing is shown). */
+  progress: number | null
   isDraft: boolean
   isArchived: boolean
   /** Full ISO timestamp (UTC, with offset) -- format it with formatTehranDateTime. */
@@ -85,7 +86,7 @@ interface BackendTask {
   due_time: string | null
   is_draft: boolean
   is_archived: boolean
-  progress: number
+  progress: number | null
   assignee_ids: number[]
   recurrence: RecurrenceRule | null
   recurrence_source_id: number | null
@@ -124,7 +125,13 @@ const STATUS_FROM_API: Record<BackendTask['status'], TaskStatus> = {
   DONE: 'done',
   CANCELLED: 'done',
 }
-const progressFor = (s: TaskStatus) => (s === 'done' ? 100 : s === 'review' ? 80 : s === 'in-progress' ? 62 : 24)
+/** Completed tasks stay on the board / lists for this many days, then move to the archive (display only). */
+export const DONE_VISIBLE_DAYS = 3
+function isAutoArchived(status: TaskStatus, completedAt: string | null | undefined): boolean {
+  if (status !== 'done' || !completedAt) return false
+  const t = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(completedAt) ? completedAt : `${completedAt}Z`).getTime()
+  return !Number.isNaN(t) && Date.now() - t > DONE_VISIBLE_DAYS * 86_400_000
+}
 
 const apiMessage = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback)
 
@@ -175,9 +182,11 @@ export const useTaskWorkspaceStore = defineStore('task-workspace', () => {
       priority: (t.priority || 'MEDIUM').toLowerCase() as TaskPriority,
       dueDate: t.due_date || '',
       dueTime: t.due_time || '',
-      progress: t.progress || progressFor(status),
+      progress: t.progress ?? null,
       isDraft: t.is_draft,
-      isArchived: t.is_archived || t.status === 'CANCELLED',
+      // Display-only rule: a task completed more than 3 days ago leaves the main lists/board and shows in
+      // the archive. Nothing is deleted or changed in the database.
+      isArchived: t.is_archived || t.status === 'CANCELLED' || isAutoArchived(status, t.completed_at),
       createdAt: t.created_at || '',
       completedAt: t.completed_at || null,
       recurrence: t.recurrence ?? null,
@@ -331,12 +340,13 @@ export const useTaskWorkspaceStore = defineStore('task-workspace', () => {
     const openTasks = sectionTasks.filter(task => task.status !== 'done').length
     const doneTasks = sectionTasks.filter(task => task.status === 'done').length
     const atRisk = sectionTasks.filter(task => task.priority === 'urgent' && task.status !== 'done').length
-    const completion = sectionTasks.length ? Math.round(sectionTasks.reduce((sum, task) => sum + task.progress, 0) / sectionTasks.length) : 0
+    const withChecklist = sectionTasks.filter(task => task.progress !== null)
+    const completion = withChecklist.length ? Math.round(withChecklist.reduce((sum, task) => sum + (task.progress ?? 0), 0) / withChecklist.length) : null
     return [
       { label: 'امور محوله باز', value: String(openTasks), icon: 'lucide:clipboard-list', trend: '', tone: 'secondary' },
       { label: 'انجام‌شده', value: String(doneTasks), icon: 'lucide:check-circle-2', trend: '', tone: 'success' },
-      { label: 'در معرض تأخیر', value: String(atRisk), icon: 'lucide:alert-triangle', trend: '', tone: 'warning' },
-      { label: 'پیشرفت', value: `${completion}%`, icon: 'lucide:activity', trend: '', tone: 'info' },
+      { label: 'در معرض تاخیر', value: String(atRisk), icon: 'lucide:alert-triangle', trend: '', tone: 'warning' },
+      { label: 'پیشرفت', value: completion === null ? '—' : `${completion}%`, icon: 'lucide:activity', trend: '', tone: 'info' },
     ]
   }
 
@@ -364,9 +374,7 @@ export const useTaskWorkspaceStore = defineStore('task-workspace', () => {
     if (payload.isArchived !== undefined) body.is_archived = payload.isArchived
     if (payload.status !== undefined && payload.status !== task.status) {
       body.status = STATUS_TO_API[payload.status]
-      body.progress = progressFor(payload.status)
     }
-    else if (payload.progress !== undefined && payload.status === undefined) body.progress = payload.progress
 
     let updated: BackendTask | null = null
     if (Object.keys(body).length) {
@@ -437,7 +445,6 @@ export const useTaskWorkspaceStore = defineStore('task-workspace', () => {
       due_date: payload.dueDate || null,
       due_time: payload.dueTime || null,
       is_draft: Boolean(payload.isDraft),
-      progress: payload.progress ?? progressFor(status),
       assignee_user_ids: (payload.assigneeIds?.length ? payload.assigneeIds : payload.assigneeId ? [payload.assigneeId] : []).map(Number),
       recurrence: payload.recurrence ?? null,
     }

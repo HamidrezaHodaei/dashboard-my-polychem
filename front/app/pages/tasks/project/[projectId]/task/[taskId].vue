@@ -65,7 +65,7 @@
               name="lucide:send"
               class="size-4"
             />
-            {{ task.status === 'review' ? 'در انتظار تأیید تکمیل' : 'درخواست تأیید تکمیل' }}
+            {{ task.status === 'review' ? 'در انتظار تایید تکمیل' : 'درخواست تایید تکمیل' }}
           </Button>
           <Button
             v-else
@@ -515,7 +515,7 @@
                     v-if="!isAssignee || form.status === 'in-progress'"
                     value="in-progress"
                   >در حال انجام</option>
-                  <option value="review">درخواست تأیید تکمیل</option>
+                  <option value="review">درخواست تایید تکمیل</option>
                   <option
                     v-if="!isAssignee || form.status === 'done'"
                     value="done"
@@ -862,15 +862,8 @@ async function uploadFiles(picked: File[]) {
 async function downloadFile(f: TaskFileRow) {
   if (!task.value) return
   try {
-    const blob = await apiFetchBlob(`/tasks/${task.value.id}/files/${f.id}`)
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = f.name
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    URL.revokeObjectURL(url)
+    const taskId = task.value.id
+    await viewOrDownload(f.name, () => apiFetchBlob(`/tasks/${taskId}/files/${f.id}`))
   }
   catch (err) {
     notify.error(errMsg(err, 'دریافت فایل انجام نشد'))
@@ -1054,17 +1047,17 @@ const requesting = ref(false)
 const requestCompletion = async () => {
   if (!task.value || requesting.value) return
   if (task.value.status === 'review') {
-    notify.info('درخواست تأیید تکمیل قبلاً ثبت شده و در انتظار تأیید است')
+    notify.info('درخواست تایید تکمیل قبلاً ثبت شده و در انتظار تایید است')
     return
   }
   requesting.value = true
   try {
     await store.updateTask(task.value.id, { status: 'review' })
     form.status = 'review'
-    notify.success('درخواست تأیید تکمیل ثبت شد')
+    notify.success('درخواست تایید تکمیل ثبت شد')
   }
   catch (err) {
-    notify.error(errMsg(err, 'ثبت درخواست تأیید تکمیل انجام نشد'))
+    notify.error(errMsg(err, 'ثبت درخواست تایید تکمیل انجام نشد'))
   }
   finally {
     requesting.value = false

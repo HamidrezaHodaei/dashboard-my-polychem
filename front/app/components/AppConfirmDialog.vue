@@ -12,7 +12,7 @@
       </DialogHeader>
       <DialogFooter class="gap-2 sm:justify-start">
         <Button :variant="options.tone === 'danger' ? 'destructive' : 'default'" @click="resolve(true)">
-          {{ options.confirmLabel || 'تأیید' }}
+          {{ options.confirmLabel || 'تایید' }}
         </Button>
         <Button variant="outline" @click="resolve(false)">
           {{ options.cancelLabel || 'انصراف' }}

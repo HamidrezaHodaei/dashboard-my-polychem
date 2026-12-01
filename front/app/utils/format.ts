@@ -30,7 +30,7 @@ export function titleCase(value: string): string {
     pending: 'در انتظار',
     completed: 'تکمیل‌شده',
     cancelled: 'لغوشده',
-    confirmed: 'تأییدشده',
+    confirmed: 'تاییدشده',
   }
   const normalized = value.toLowerCase().replace(/_/g, ' ')
   return labels[normalized] ?? normalized.replace(/\b\w/g, (c) => c.toUpperCase())

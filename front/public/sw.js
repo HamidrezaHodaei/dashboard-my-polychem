@@ -21,7 +21,7 @@
  * the user accepts, so a form in progress is never reloaded under the user. Bump VERSION on every deploy that
  * changes this file's behaviour (the file itself is served with Cache-Control: no-cache, see PWA.md).
  */
-const VERSION = 'v2'
+const VERSION = 'v3'
 const STATIC_CACHE = `polychem-static-${VERSION}`
 const RUNTIME_CACHE = `polychem-runtime-${VERSION}`
 const OFFLINE_URL = '/offline.html'
@@ -139,11 +139,10 @@ self.addEventListener('push', (event) => {
       catch { /* badge not supported */ }
     }
 
-    // If the user is looking at the app, the in-app toast already tells them. iOS (and test pushes) must always
-    // show a notification: WebKit revokes a subscription that receives "silent" pushes.
-    const looking = windows.some(c => c.visibilityState === 'visible' && c.focused)
-    if (looking && !IS_IOS && data.type !== 'TEST') return
-
+    // Always show the system notification, also while the panel is open and focused: suppressing it made a
+    // working push look like "nothing arrives" (the notification only appeared inside the panel). The `tag`
+    // below makes the same notification replace itself, never stack. iOS additionally revokes a subscription
+    // that receives "silent" pushes, so showing is mandatory there.
     await self.registration.showNotification(title, {
       body: data.body || undefined,
       icon: '/icons/icon-192.png',

@@ -18,6 +18,7 @@
           </select>
         </PurchasesField>
         <PurchasesField label="نام درخواست‌کننده" required :error="errs.requester_name"><Input v-model="head.requester_name" /></PurchasesField>
+        <PurchasesField label="تاریخ درخواست" required :error="errs.request_date"><JalaliDateInput v-model="head.request_date" :max="todayIso()" /></PurchasesField>
         <PurchasesField label="تاریخ نیاز" required :error="errs.required_date"><JalaliDateInput v-model="head.required_date" /></PurchasesField>
       </div>
     </section>
@@ -113,7 +114,7 @@ const notify = useNotify()
 const meta = computed(() => store.meta)
 await store.loadMeta()
 
-const head = reactive({ request_no: props.edit?.request_no ?? '', requester_unit: props.edit?.requester_unit ?? '', requester_name: props.edit?.requester_name ?? '', required_date: props.edit?.required_date ?? '' })
+const head = reactive({ request_no: props.edit?.request_no ?? '', requester_unit: props.edit?.requester_unit ?? '', requester_name: props.edit?.requester_name ?? '', request_date: props.edit?.request_date ?? todayIso(), required_date: props.edit?.required_date ?? '' })
 const todayJalali = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
 const unitOptions = computed(() => [...new Set([...(head.requester_unit ? [head.requester_unit] : []), ...(meta.value?.units ?? [])])])
 const typeOptions = (l: Line) => [...new Set([...(l.request_type ? [l.request_type] : []), ...(meta.value?.request_types ?? [])])]

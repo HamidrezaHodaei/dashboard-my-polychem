@@ -148,7 +148,7 @@
                   در انتظار
                 </th>
                 <th class="px-3 py-2 text-center font-medium">
-                  دارای تأخیر
+                  دارای تاخیر
                 </th>
                 <th class="px-3 py-2 text-center font-medium">
                   نرخ تکمیل
@@ -244,7 +244,7 @@
                   Pending<br>در انتظار
                 </th>
                 <th class="px-2 py-2 text-center font-medium">
-                  Overdue<br>دارای تأخیر
+                  Overdue<br>دارای تاخیر
                 </th>
                 <th class="px-2 py-2 text-center font-medium">
                   Completion Rate<br>نرخ تکمیل
@@ -512,7 +512,7 @@ const total = computed(() => kpiFor(live.value))
 const STATUS_ORDER = [
   { key: 'todo', label: 'انجام نشده', color: '#94a3b8' },
   { key: 'in-progress', label: 'در حال انجام', color: '#3b82f6' },
-  { key: 'review', label: 'در انتظار تأیید', color: '#f59e0b' },
+  { key: 'review', label: 'در انتظار تایید', color: '#f59e0b' },
   { key: 'done', label: 'انجام شد', color: '#10b981' },
 ] as const
 
@@ -521,12 +521,12 @@ const overviewCards = computed(() => {
   return [
     { label: 'کل وظایف', value: fa(k.assigned), hint: 'بدون پیش‌نویس و بایگانی', tone: '' },
     { label: 'تکمیل‌شده', value: fa(k.completed), hint: `${fa(k.completionRate)}٪ از کل`, tone: 'text-success' },
-    { label: 'در انتظار انجام', value: fa(k.pending), hint: 'انجام‌نشده، در حال انجام، در انتظار تأیید', tone: '' },
-    { label: 'دارای تأخیر', value: fa(k.overdue), hint: 'موعد گذشته و هنوز باز', tone: k.overdue ? 'text-destructive' : '' },
+    { label: 'در انتظار انجام', value: fa(k.pending), hint: 'انجام‌نشده، در حال انجام، در انتظار تایید', tone: '' },
+    { label: 'دارای تاخیر', value: fa(k.overdue), hint: 'موعد گذشته و هنوز باز', tone: k.overdue ? 'text-destructive' : '' },
     { label: 'نرخ تکمیل', value: `${fa(k.completionRate)}٪`, hint: 'تکمیل‌شده از کل وظایف', tone: 'text-primary' },
     { label: 'تکمیل به‌موقع', value: k.onTimeRate === null ? '—' : `${fa(k.onTimeRate)}٪`, hint: 'تکمیل تا پایان روز موعد', tone: '' },
     { label: 'میانگین زمان تکمیل', value: formatHours(k.avgCompletionHours), hint: 'از ایجاد تا تکمیل', tone: '' },
-    { label: 'در معرض تأخیر', value: fa(live.value.filter(t => t.priority === 'urgent' && t.status !== 'done').length), hint: 'اولویت فوری و باز', tone: 'text-warning' },
+    { label: 'در معرض تاخیر', value: fa(live.value.filter(t => t.priority === 'urgent' && t.status !== 'done').length), hint: 'اولویت فوری و باز', tone: 'text-warning' },
   ]
 })
 
@@ -552,7 +552,7 @@ const departmentRows = computed(() => props.projects
 const SORTS = [
   { value: 'assigned', label: 'بیشترین وظایف' },
   { value: 'completionRate', label: 'بالاترین نرخ تکمیل' },
-  { value: 'overdue', label: 'بیشترین تأخیر' },
+  { value: 'overdue', label: 'بیشترین تاخیر' },
   { value: 'name', label: 'نام' },
 ] as const
 const sortKey = ref<(typeof SORTS)[number]['value']>('assigned')
@@ -578,7 +578,7 @@ const reportRows = computed(() => live.value.map(t => ({
 const reportSummary = computed(() => [
   { label: 'کل', value: fa(total.value.assigned) },
   { label: 'تکمیل‌شده', value: fa(total.value.completed) },
-  { label: 'دارای تأخیر', value: fa(total.value.overdue) },
+  { label: 'دارای تاخیر', value: fa(total.value.overdue) },
   { label: 'نرخ تکمیل', value: `${fa(total.value.completionRate)}٪` },
 ])
 

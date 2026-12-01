@@ -25,7 +25,7 @@
 const props = withDefaults(defineProps<{
   open: boolean, title: string, description?: string, label?: string, required?: boolean,
   confirmLabel?: string, tone?: 'danger' | 'default', saving?: boolean
-}>(), { label: 'توضیحات', confirmLabel: 'تأیید', tone: 'default' })
+}>(), { label: 'توضیحات', confirmLabel: 'تایید', tone: 'default' })
 const emit = defineEmits<{ (e: 'update:open', v: boolean): void, (e: 'confirm', note: string): void }>()
 const note = ref('')
 const error = ref('')

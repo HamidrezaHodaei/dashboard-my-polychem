@@ -53,14 +53,14 @@
       <section class="rounded-xl border">
         <header class="flex items-baseline justify-between border-b px-5 py-3">
           <h2 class="text-base font-semibold">نیازمند توجه</h2>
-          <span class="text-xs text-muted-foreground">تأخیر یا رسید انبار ثبت‌نشده</span>
+          <span class="text-xs text-muted-foreground">تاخیر یا رسید انبار ثبت‌نشده</span>
         </header>
         <ul v-if="attention.length" class="divide-y">
           <li v-for="r in attention" :key="r.id">
             <NuxtLink :to="`${base}/${r.id}`" class="flex items-center gap-3 px-5 py-3 text-sm transition-colors hover:bg-muted/40">
               <span class="font-semibold" dir="ltr">{{ r.request_no }}</span>
               <span class="flex-1 truncate text-muted-foreground">{{ r.requester_unit }}</span>
-              <span v-if="r.overdue_items" class="text-xs text-red-600">{{ faNum(r.overdue_items) }} قلم با تأخیر</span>
+              <span v-if="r.overdue_items" class="text-xs text-red-600">{{ faNum(r.overdue_items) }} قلم با تاخیر</span>
               <span v-if="r.missing_receipts" class="text-xs text-orange-600">{{ faNum(r.missing_receipts) }} بدون رسید</span>
             </NuxtLink>
           </li>
@@ -123,8 +123,8 @@ const nonEmpty = computed(() => statuses.value.filter(s => s.count > 0))
 const cells = computed(() => [
   { key: 'all', label: 'کل درخواست‌ها', value: faNum(grandTotal.value), to: props.base, tone: '' },
   { key: 'open', label: 'در جریان', value: faNum(openTotal.value), to: { path: props.base, query: { queue: 'open' } }, tone: '' },
-  ...(managerTotal.value !== null ? [{ key: 'manager', label: 'منتظر تأیید مدیر', value: faNum(managerTotal.value), to: props.base, tone: '' }] : []),
-  ...(overdueItems.value !== null ? [{ key: 'overdue', label: 'اقلام دارای تأخیر', value: faNum(overdueItems.value), to: props.base, tone: overdueItems.value ? 'text-red-600' : '' }] : []),
+  ...(managerTotal.value !== null ? [{ key: 'manager', label: 'منتظر تایید مدیر', value: faNum(managerTotal.value), to: props.base, tone: '' }] : []),
+  ...(overdueItems.value !== null ? [{ key: 'overdue', label: 'اقلام دارای تاخیر', value: faNum(overdueItems.value), to: props.base, tone: overdueItems.value ? 'text-red-600' : '' }] : []),
   { key: 'receipt', label: 'بدون رسید انبار', value: faNum(missingReceipts.value), to: props.base, tone: missingReceipts.value ? 'text-orange-600' : '' },
 ])
 

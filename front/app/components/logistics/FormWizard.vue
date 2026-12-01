@@ -827,7 +827,7 @@
             <LogisticsField
               v-if="!isEdit && canChooseStatus"
               label="وضعیت ثبت"
-              hint="متقاضیانی که کارمند اضافه می‌کند می‌توانند مستقیم تأیید شوند."
+              hint="متقاضیانی که کارمند اضافه می‌کند می‌توانند مستقیم تایید شوند."
             >
               <Select
                 :model-value="form.status"

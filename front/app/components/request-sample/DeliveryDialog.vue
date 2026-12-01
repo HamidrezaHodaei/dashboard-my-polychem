@@ -3,7 +3,7 @@
   <Dialog :open="open" @update:open="v => emit('update:open', v)">
     <DialogContent dir="rtl" class="customer-wizard rs-rtl max-h-[92vh] overflow-y-auto sm:max-w-lg">
       <DialogHeader class="text-right">
-        <DialogTitle>تأیید دریافت نمونه توسط مشتری</DialogTitle>
+        <DialogTitle>تایید دریافت نمونه توسط مشتری</DialogTitle>
         <DialogDescription>پس از ثبت، یادآوری روزانهٔ «تحویل نمونه» متوقف می‌شود و یادآوری پیگیری مشتری شروع می‌شود.</DialogDescription>
       </DialogHeader>
       <div class="grid gap-4">

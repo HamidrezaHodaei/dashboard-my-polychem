@@ -110,7 +110,7 @@ const inventoryColumns: TableColumn[] = [
 const inboundRows = computed(() => inboundStore.receipts.filter((r) =>
   (!filters.value.warehouseId || r.warehouseId === filters.value.warehouseId) && inRange(r.date)))
 const inboundColumns: TableColumn[] = [
-  { key: 'receiptNumber', label: 'شماره رسید' }, { key: 'supplierId', label: 'تأمین‌کننده' },
+  { key: 'receiptNumber', label: 'شماره رسید' }, { key: 'supplierId', label: 'تامین‌کننده' },
   { key: 'warehouseId', label: 'انبار' }, { key: 'date', label: 'تاریخ', formatter: (r) => formatDate(r.date) },
   { key: 'status', label: 'وضعیت' }
 ]

@@ -75,6 +75,20 @@ def test_subscription(sub_id: int):
     return success_response(data=push.send_test(g.current_user.id, sub_id))
 
 
+@bp.post("/subscriptions/<int:sub_id>/test-real")
+@require_authenticated
+@limiter.limit("20 per hour")
+def test_subscription_real(sub_id: int):
+    """Full production path (real notification -> outbox -> push), reported stage by stage."""
+    return success_response(data=push.send_real_test(g.current_user.id, sub_id))
+
+
+@bp.get("/diagnostics")
+@require_authenticated
+def diagnostics():
+    return success_response(data=push.diagnostics(g.current_user.id))
+
+
 @bp.post("/cron")
 @limiter.limit("120 per hour")
 def cron():
@@ -85,5 +99,6 @@ def cron():
     if not token or not hmac.compare_digest(token.encode(), given.encode()):
         return error_response("NOT_FOUND", "Not found.", 404)  # do not reveal that the endpoint exists
     if not push.is_configured():
-        return success_response(data={"skipped": "not_configured"})
+        # no VAPID keys: the in-app reminders (e.g. delivery countdown) must still be produced
+        return success_response(data={"skipped": "not_configured", "purchase_reminders": push._purchase_reminders()})
     return success_response(data=push.tick())

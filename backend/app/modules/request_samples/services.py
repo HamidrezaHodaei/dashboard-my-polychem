@@ -378,7 +378,7 @@ def transition(actor: User, request_id: int, payload: TransitionIn, *, ip_addres
         req.reject_reason = req.hold_reason = None
         _event(req, actor, "submitted", from_status=old, to_status=req.status, note=note)
         for uid in request_ops.reviewer_ids("crm.request_sample.approve", exclude=actor.id):
-            notifications.notify(uid, "SAMPLE_SUBMITTED", "درخواست نمونهٔ جدید در انتظار تأیید",
+            notifications.notify(uid, "SAMPLE_SUBMITTED", "درخواست نمونهٔ جدید در انتظار تایید",
                                  f"{actor.full_name} درخواست {req.code} را ثبت کرد.", link=link_for(req))
     elif action == "approve":
         if not flags["can_approve"]:
@@ -386,9 +386,9 @@ def transition(actor: User, request_id: int, payload: TransitionIn, *, ip_addres
         req.status, req.approved_at, req.decided_at, req.decided_by_user_id = S.APPROVED.value, _now(), _now(), actor.id
         req.hold_reason = None
         _event(req, actor, "approved", from_status=old, to_status=req.status, note=note)
-        _notify(req.created_by_user_id, actor, "SAMPLE_APPROVED", "درخواست نمونه تأیید شد", f"درخواست {req.code} تأیید شد.", req)
+        _notify(req.created_by_user_id, actor, "SAMPLE_APPROVED", "درخواست نمونه تایید شد", f"درخواست {req.code} تایید شد.", req)
         if req.sales_rep_user_id != req.created_by_user_id:
-            _notify(req.sales_rep_user_id, actor, "SAMPLE_APPROVED", "درخواست نمونه تأیید شد", f"درخواست {req.code} تأیید شد.", req)
+            _notify(req.sales_rep_user_id, actor, "SAMPLE_APPROVED", "درخواست نمونه تایید شد", f"درخواست {req.code} تایید شد.", req)
     elif action == "reject":
         if not flags["can_reject"]:
             deny("You cannot reject this request.")
@@ -457,7 +457,7 @@ def add_dispatch(actor: User, request_id: int, payload: DispatchIn, *, ip_addres
         req.status = S.DISPATCHED.value
         _event(req, actor, "dispatched", from_status=old, to_status=req.status)
         _notify(req.sales_rep_user_id, actor, "SAMPLE_DISPATCHED", "نمونه ارسال شد",
-                f"نمونهٔ درخواست {req.code} ارسال شد؛ پس از دریافت توسط مشتری، تحویل را تأیید کنید.", req)
+                f"نمونهٔ درخواست {req.code} ارسال شد؛ پس از دریافت توسط مشتری، تحویل را تایید کنید.", req)
         reminders.clear(req.id, ("ship",))
     _audit(actor, "dispatch", req, ip_address, reference=payload.reference_number)
     db.session.commit()

@@ -11,16 +11,18 @@ export { default as Button } from './Button.vue'
  *  - destructive keeps its own red identity in both themes so a delete never looks like a normal action
  */
 export const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors duration-150 select-none disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*=\'size-\'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold transition-colors duration-150 select-none disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*=\'size-\'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive',
   {
     variants: {
       variant: {
+        // default / destructive / outline share the login button's look: transparent body, 2px accent
+        // border, accent colour sweeping in from the start edge on hover (.btn-sweep in main.css).
         default:
-          'bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80',
+          'btn-sweep [--btn-accent:var(--primary)] [--btn-hover-fg:var(--primary-foreground)]',
         destructive:
-          'bg-destructive text-white hover:bg-destructive/90 active:bg-destructive/80 focus-visible:ring-destructive/40 dark:bg-destructive/70 dark:hover:bg-destructive/80 dark:active:bg-destructive/60',
+          'btn-sweep text-destructive [--btn-accent:var(--destructive)] [--btn-hover-fg:#fff] focus-visible:ring-destructive/40',
         outline:
-          'border border-input bg-background hover:bg-accent hover:text-accent-foreground active:bg-accent/70 dark:bg-transparent dark:hover:bg-accent',
+          'btn-sweep [--btn-accent:var(--border)] [--btn-hover-fg:var(--foreground)] [--btn-fill:var(--accent)]',
         secondary:
           'bg-secondary text-secondary-foreground hover:bg-secondary/80 active:bg-secondary/60',
         ghost:

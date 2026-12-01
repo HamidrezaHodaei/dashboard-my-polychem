@@ -38,7 +38,7 @@ class PurchaseStatus(str, enum.Enum):
     ENTERING = "ENTERING"                        # در حال ثبت اطلاعات
     AWAITING_INQUIRY = "AWAITING_INQUIRY"        # در انتظار استعلام
     INQUIRING = "INQUIRING"                      # در حال استعلام
-    AWAITING_SELECTION = "AWAITING_SELECTION"    # در انتظار انتخاب تأمین‌کننده
+    AWAITING_SELECTION = "AWAITING_SELECTION"    # در انتظار انتخاب تامین‌کننده
     PURCHASING = "PURCHASING"                    # در حال انجام خرید
     SENT_TO_FINANCE = "SENT_TO_FINANCE"          # ارسال به مالی
     AWAITING_DELIVERY = "AWAITING_DELIVERY"      # در حال تحویل و حمل (value kept from the first release)
@@ -47,7 +47,7 @@ class PurchaseStatus(str, enum.Enum):
     NEEDS_REVISION = "NEEDS_REVISION"            # نیازمند اصلاح اطلاعات
     # -- statuses of the item-based flow (flow_version = 2), see flow.py --
     UNDER_REVIEW = "UNDER_REVIEW"                # در حال بررسی (first status, set by the system)
-    SOURCING = "SOURCING"                        # در حال استعلام و تأمین
+    SOURCING = "SOURCING"                        # در حال استعلام و تامین
     REFERRED_FINANCE = "REFERRED_FINANCE"        # ارجاع استعلام به مالی (set by the system)
     FOLLOW_UP = "FOLLOW_UP"                      # پیگیری پرداخت و حمل (set by the system)
     PARTIAL_DELIVERY = "PARTIAL_DELIVERY"        # تحویل داده‌شده – جزئی (computed from the items)
@@ -69,7 +69,7 @@ class ReviewStatus(str, enum.Enum):
     """The expert's review of the request (cartable). Separate from the procurement workflow `status`:
     a request may arrive on paper, be recorded, and be judged here independently of how far the purchase got."""
     PENDING_REVIEW = "PENDING_REVIEW"    # در انتظار بررسی
-    APPROVED = "APPROVED"                # تأیید شده
+    APPROVED = "APPROVED"                # تایید شده
     REJECTED = "REJECTED"                # رد شده (stays in the records)
     NEEDS_REVISION = "NEEDS_REVISION"    # نیازمند اصلاح
 
@@ -84,7 +84,7 @@ class ReferenceSource(str, enum.Enum):
     """Where an item's reference (base) price comes from. Savings are only computed against an
     APPROVED reference price, so the source is always recorded."""
     LAST_PURCHASE = "LAST_PURCHASE"    # قیمت آخرین خرید ثبت‌شده در سامانه
-    CONTRACT = "CONTRACT"              # قرارداد یا تعرفه تأییدشده
+    CONTRACT = "CONTRACT"              # قرارداد یا تعرفه تاییدشده
     PRICE_LIST = "PRICE_LIST"          # لیست قیمت رسمی / پیش‌فاکتور مبنا
     OTHER = "OTHER"
 
@@ -92,9 +92,9 @@ class ReferenceSource(str, enum.Enum):
 class ItemStatus(str, enum.Enum):
     """Status of ONE goods line of a request (flow_version 2). Every line moves on its own."""
     PENDING = "PENDING"                      # ثبت‌شده، هنوز وارد استعلام نشده
-    INQUIRY = "INQUIRY"                      # در حال استعلام و تأمین
-    AWAITING_APPROVAL = "AWAITING_APPROVAL"  # منتظر تأیید مدیر
-    IN_FINANCE = "IN_FINANCE"                # تأیید شده و ارجاع‌شده به مالی (در انتظار پرداخت)
+    INQUIRY = "INQUIRY"                      # در حال استعلام و تامین
+    AWAITING_APPROVAL = "AWAITING_APPROVAL"  # منتظر تایید مدیر
+    IN_FINANCE = "IN_FINANCE"                # تایید شده و ارجاع‌شده به مالی (در انتظار پرداخت)
     PAID = "PAID"                            # پرداخت‌شده
     SHIPPING = "SHIPPING"                    # در حال حمل
     DELIVERED = "DELIVERED"                  # تحویل داده‌شده
@@ -220,6 +220,26 @@ class PurchaseRequest(TimestampMixin, SoftDeleteMixin, db.Model):
         return _creator_display(self)
 
 
+class PayModel(str, enum.Enum):
+    """How procurement agreed to pay for an item (set in the quotation; finance then acts on it)."""
+    FULL_CASH = "FULL_CASH"        # پرداخت کامل نقدی
+    STAGED = "STAGED"              # پیش‌پرداخت و تسویهٔ مرحله‌ای
+    CHEQUE = "CHEQUE"              # پرداخت اعتباری با چک (یک یا چند چک)
+    CASH_CHEQUE = "CASH_CHEQUE"    # بخشی نقدی، بخشی چک
+
+
+class StageTiming(str, enum.Enum):
+    BEFORE_DELIVERY = "BEFORE_DELIVERY"
+    AFTER_DELIVERY = "AFTER_DELIVERY"
+
+
+class ChequeStatus(str, enum.Enum):
+    ISSUED = "ISSUED"        # صادر شد (در جریان وصول)
+    CLEARED = "CLEARED"      # وصول شد
+    BOUNCED = "BOUNCED"      # برگشت خورد
+    CANCELLED = "CANCELLED"  # باطل شد
+
+
 class PurchaseItem(TimestampMixin, db.Model):
     __tablename__ = "purchase_items"
     __table_args__ = (Index("ix_purchase_items_request", "request_id"), Index("ix_purchase_items_category", "category_id"))
@@ -293,12 +313,22 @@ class PurchaseItem(TimestampMixin, db.Model):
     receipt_uploaded_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     status_note: Mapped[str | None] = mapped_column(String(1000), nullable=True)   # cancel / manager-return reason
 
+    # -- delivery follow-up (reminders work per ITEM, never per request) --
+    delivery_due_date: Mapped[date | None] = mapped_column(Date, nullable=True)       # موعد تحویل (editable by procurement)
+    responsible_user_id: Mapped[int | None] = mapped_column(
+        BigIntUnsigned, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)   # مسئول پیگیری
+    delivered_quantity: Mapped[float | None] = mapped_column(Numeric(18, 3), nullable=True)  # partial deliveries add up
+    last_followup_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    last_followup_note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
     request: Mapped[PurchaseRequest] = relationship("PurchaseRequest", back_populates="items")
     quotes: Mapped[list["PurchaseItemQuote"]] = relationship(
         "PurchaseItemQuote", back_populates="item", cascade="all, delete-orphan", passive_deletes=True,
         order_by="PurchaseItemQuote.position")
     payment: Mapped["PurchaseItemPayment | None"] = relationship(
         "PurchaseItemPayment", back_populates="item", cascade="all, delete-orphan", passive_deletes=True, uselist=False)
+    transactions: Mapped[list["PurchaseItemTransaction"]] = relationship(
+        "PurchaseItemTransaction", back_populates="item", passive_deletes=True, order_by="PurchaseItemTransaction.id")
     receipt_file = relationship("PurchaseFile", foreign_keys=[receipt_file_id])
 
 
@@ -321,12 +351,18 @@ class PurchaseItemQuote(TimestampMixin, db.Model):
     payment_method: Mapped[PayMethod | None] = mapped_column(
         SAEnum(PayMethod, name="purchase_pay_method", native_enum=False, length=10), nullable=True)
     payment_terms: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # the agreed payment model; the stages below are the plan finance follows (NULL on quotes saved before this)
+    payment_model: Mapped[PayModel | None] = mapped_column(
+        SAEnum(PayModel, name="purchase_pay_model", native_enum=False, length=12), nullable=True)
     file_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("purchase_files.id", ondelete="SET NULL"), nullable=True)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_by_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
 
     item: Mapped[PurchaseItem] = relationship("PurchaseItem", back_populates="quotes")
+    stages: Mapped[list["PurchaseQuoteStage"]] = relationship(
+        "PurchaseQuoteStage", back_populates="quote", cascade="all, delete-orphan", passive_deletes=True,
+        order_by="PurchaseQuoteStage.position")
     file = relationship("PurchaseFile", foreign_keys=[file_id])
 
 
@@ -362,6 +398,109 @@ class PurchaseItemPayment(TimestampMixin, db.Model):
     item: Mapped[PurchaseItem] = relationship("PurchaseItem", back_populates="payment")
     receipt_file = relationship("PurchaseFile", foreign_keys=[receipt_file_id])
     cheque_file = relationship("PurchaseFile", foreign_keys=[cheque_file_id])
+
+
+class PurchaseQuoteStage(TimestampMixin, db.Model):
+    """One step of a quotation's payment plan (e.g. 30% cash before delivery, the rest by cheque after it)."""
+    __tablename__ = "purchase_quote_stages"
+    __table_args__ = (Index("ix_purchase_quote_stages_quote", "quote_id"),)
+
+    id: Mapped[int] = mapped_column(BigIntUnsigned, primary_key=True)
+    quote_id: Mapped[int] = mapped_column(
+        BigIntUnsigned, ForeignKey("purchase_item_quotes.id", ondelete="CASCADE"), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    kind: Mapped[PayMethod] = mapped_column(
+        SAEnum(PayMethod, name="purchase_stage_kind", native_enum=False, length=10), nullable=False)
+    timing: Mapped[StageTiming] = mapped_column(
+        SAEnum(StageTiming, name="purchase_stage_timing", native_enum=False, length=16), nullable=False,
+        default=StageTiming.BEFORE_DELIVERY, server_default="BEFORE_DELIVERY")
+    amount: Mapped[float] = mapped_column(Numeric(18, 2), nullable=False)
+    due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    note: Mapped[str | None] = mapped_column(String(300), nullable=True)
+
+    quote: Mapped[PurchaseItemQuote] = relationship("PurchaseItemQuote", back_populates="stages")
+
+
+class PurchaseItemTransaction(TimestampMixin, db.Model):
+    """One real money movement for an item, recorded by finance. APPEND-ONLY: a row is never edited or deleted
+    (only a cheque's status moves, and every move is logged in purchase_events + the audit log), so the
+    financial history stays traceable. An item may have many (advance, instalments, several cheques)."""
+    __tablename__ = "purchase_item_transactions"
+    __table_args__ = (Index("ix_purchase_item_tx_item", "item_id"),)
+
+    id: Mapped[int] = mapped_column(BigIntUnsigned, primary_key=True)
+    item_id: Mapped[int] = mapped_column(
+        BigIntUnsigned, ForeignKey("purchase_items.id", ondelete="CASCADE"), nullable=False)
+    stage_id: Mapped[int | None] = mapped_column(
+        BigIntUnsigned, ForeignKey("purchase_quote_stages.id", ondelete="SET NULL"), nullable=True)
+    method: Mapped[PayMethod] = mapped_column(
+        SAEnum(PayMethod, name="purchase_tx_method", native_enum=False, length=10), nullable=False)
+    amount: Mapped[float] = mapped_column(Numeric(18, 2), nullable=False)
+    paid_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    payment_ref: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    receipt_file_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("purchase_files.id", ondelete="SET NULL"), nullable=True)
+    cheque_no: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    cheque_issue_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    cheque_due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    cheque_bank: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    cheque_payee: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    cheque_file_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("purchase_files.id", ondelete="SET NULL"), nullable=True)
+    cheque_status: Mapped[ChequeStatus | None] = mapped_column(
+        SAEnum(ChequeStatus, name="purchase_cheque_status", native_enum=False, length=10), nullable=True)
+    cheque_status_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    note: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    recorded_by_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+    item: Mapped[PurchaseItem] = relationship("PurchaseItem", back_populates="transactions")
+    receipt_file = relationship("PurchaseFile", foreign_keys=[receipt_file_id])
+    cheque_file = relationship("PurchaseFile", foreign_keys=[cheque_file_id])
+
+
+class PurchaseInquiryReportVersion(db.Model):
+    """Snapshot of the official inquiry report of a request, taken whenever its data changes (a new quotation,
+    an edit, a deletion, the manager's decision). Old versions are never altered or removed."""
+    __tablename__ = "purchase_inquiry_report_versions"
+    __table_args__ = (UniqueConstraint("request_id", "version", name="uq_purchase_inquiry_report_version"),)
+
+    id: Mapped[int] = mapped_column(BigIntUnsigned, primary_key=True)
+    request_id: Mapped[int] = mapped_column(
+        BigIntUnsigned, ForeignKey("purchase_requests.id", ondelete="CASCADE"), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    data: Mapped[dict] = mapped_column(JSON, nullable=False)
+    data_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    reason: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    created_by_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+class PurchaseReminderConfig(db.Model):
+    """The single settings row of the delivery-countdown reminder (id = 1)."""
+    __tablename__ = "purchase_reminder_config"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    enabled: Mapped[bool] = mapped_column(db.Boolean, nullable=False, default=True, server_default="1")
+    offsets: Mapped[list] = mapped_column(JSON, nullable=False)            # days before the due date, e.g. [10,5,3,2,1,0]
+    overdue_every_days: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    run_hour: Mapped[int] = mapped_column(Integer, nullable=False, default=8, server_default="8")  # Asia/Tehran
+    extra_user_ids: Mapped[list] = mapped_column(JSON, nullable=False)     # additional recipients (user ids)
+    notify_managers: Mapped[bool] = mapped_column(db.Boolean, nullable=False, default=True, server_default="1")
+
+
+class PurchaseReminderLog(db.Model):
+    """One row per notification actually created -- the unique key is what makes a re-run of the cron harmless."""
+    __tablename__ = "purchase_reminder_log"
+    __table_args__ = (UniqueConstraint("item_id", "stage_key", "user_id", name="uq_purchase_reminder_once"),)
+
+    id: Mapped[int] = mapped_column(BigIntUnsigned, primary_key=True)
+    item_id: Mapped[int] = mapped_column(
+        BigIntUnsigned, ForeignKey("purchase_items.id", ondelete="CASCADE"), nullable=False)
+    stage_key: Mapped[str] = mapped_column(String(32), nullable=False)    # D10 / D5 / ... / D0 / OVER3
+    user_id: Mapped[int] = mapped_column(BigIntUnsigned, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    notification_id: Mapped[int | None] = mapped_column(BigIntUnsigned, nullable=True)
+    due_date: Mapped[date | None] = mapped_column(Date, nullable=True)    # the due date this was computed for
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.utcnow)
 
 
 class PurchaseOption(TimestampMixin, db.Model):

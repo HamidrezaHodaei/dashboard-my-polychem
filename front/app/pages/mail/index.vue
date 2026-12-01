@@ -510,7 +510,7 @@ const threadActions = computed<ThreadAction[]>(() => {
                       <span class="min-w-0 flex-1 truncate" dir="auto">{{ f.name }}</span>
                       <span class="shrink-0 text-xs tabular-nums text-muted-foreground">{{ formatFileSize(f.size) }}</span>
                       <button class="shrink-0 px-2 py-1.5 text-primary hover:underline" @click="act(() => store.downloadFile(f), 'دانلود فایل ناموفق بود.')">
-                        دانلود
+                        مشاهده / دانلود
                       </button>
                     </li>
                   </ul>

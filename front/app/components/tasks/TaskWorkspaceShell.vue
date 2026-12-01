@@ -80,7 +80,7 @@
               >
                 <option value="todo">در انتظار انجام</option>
                 <option value="in-progress">در حال انجام</option>
-                <option value="review">درخواست تأیید تکمیل</option>
+                <option value="review">درخواست تایید تکمیل</option>
                 <option
                   value="done"
                   :disabled="form.assigneeIds.includes(store.meId)"
@@ -306,10 +306,10 @@
                   <span class="whitespace-nowrap">{{ fmtDue(task) }}</span>
                 </div>
 
-                <div class="mt-3">
+                <div v-if="task.progress !== null" class="mt-3">
                   <div class="mb-1 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-                    <span>پیشرفت</span>
-                    <span>{{ task.progress }}٪</span>
+                    <span>پیشرفت چک‌لیست</span>
+                    <span>{{ faNum(task.progress) }}٪</span>
                   </div>
                   <div class="h-2 overflow-hidden rounded-full bg-muted">
                     <div
@@ -332,7 +332,7 @@
                     variant="ghost"
                     @click.stop="markDone(task.id)"
                   >
-                    {{ store.isAssignee(task) ? 'درخواست تأیید' : 'انجام شد' }}
+                    {{ store.isAssignee(task) ? 'درخواست تایید' : 'انجام شد' }}
                   </Button>
                 </div>
               </div>
@@ -479,7 +479,7 @@
                   variant="ghost"
                   @click="markDone(task.id)"
                 >
-                  {{ store.isAssignee(task) ? 'درخواست تأیید' : 'انجام شد' }}
+                  {{ store.isAssignee(task) ? 'درخواست تایید' : 'انجام شد' }}
                 </Button>
               </div>
             </div>
@@ -487,7 +487,7 @@
             <div class="mt-3 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
               <span>موعد: {{ fmtDue(task) }}</span>
               <span>وضعیت: {{ columnLabel(task.status) }}</span>
-              <span>پیشرفت: {{ task.progress }}٪</span>
+              <span v-if="task.progress !== null">پیشرفت چک‌لیست: {{ faNum(task.progress) }}٪</span>
             </div>
           </div>
         </div>
@@ -744,7 +744,7 @@
                   مرحله بعد
                 </DropdownMenuItem>
                 <DropdownMenuItem @select="markDone(task.id)">
-                  {{ store.isAssignee(task) ? 'درخواست تأیید تکمیل' : 'انجام شد' }}
+                  {{ store.isAssignee(task) ? 'درخواست تایید تکمیل' : 'انجام شد' }}
                 </DropdownMenuItem>
                 <DropdownMenuItem @select="archiveOne(task.id)">
                   بایگانی
@@ -1566,7 +1566,7 @@
               <span :class="['size-2.5 rounded-sm', legend.cls]" />{{ legend.label }}
             </span>
             <span class="flex items-center gap-1.5">
-              <span class="size-2.5 rounded-sm ring-2 ring-destructive" />دارای تأخیر
+              <span class="size-2.5 rounded-sm ring-2 ring-destructive" />دارای تاخیر
             </span>
             <span class="flex items-center gap-1.5">
               <span class="h-3 w-0.5 bg-primary" />امروز
@@ -1666,14 +1666,14 @@
                       row.overdue && 'ring-2 ring-destructive',
                     ]"
                     :style="{ insetInlineStart: `${row.offset * ganttDayPx}px`, width: `${Math.max(row.length * ganttDayPx, 8)}px` }"
-                    :title="`${row.task.title}\n${fmtJalali(row.startIso)} تا ${fmtJalali(row.endIso)}\nپیشرفت: ${row.task.progress}٪`"
+                    :title="`${row.task.title}\n${fmtJalali(row.startIso)} تا ${fmtJalali(row.endIso)}\n${row.task.progress === null ? '' : `پیشرفت چک‌لیست: ${row.task.progress}٪`}`"
                     @click="openTask(row.task.id, row.task.projectId)"
                   >
                     <span
                       class="absolute inset-y-0 start-0 bg-black/20"
-                      :style="{ width: `${Math.min(100, Math.max(0, row.task.progress))}%` }"
+                      :style="{ width: `${Math.min(100, Math.max(0, row.task.progress ?? 0))}%` }"
                     />
-                    <span v-if="row.length * ganttDayPx >= 48" class="relative">
+                    <span v-if="row.task.progress !== null && row.length * ganttDayPx >= 48" class="relative">
                       {{ faNum(row.task.progress) }}٪
                     </span>
                   </button>
@@ -1818,7 +1818,7 @@ const columnLabel = (value: string) => {
   const labels: Record<string, string> = {
     'todo': 'در انتظار انجام',
     'in-progress': 'در حال انجام',
-    'review': 'درخواست تأیید تکمیل',
+    'review': 'درخواست تایید تکمیل',
     'done': 'انجام‌شده',
   }
 
@@ -2132,7 +2132,7 @@ const openProjectTaskDialog = () => {
 
 const requestApproval = async (task: TaskEntity) => {
   if (task.status === 'review') {
-    notify.info(`«${task.title}» از قبل در انتظار تأیید تکمیل است`)
+    notify.info(`«${task.title}» از قبل در انتظار تایید تکمیل است`)
     return
   }
   if (task.status === 'done') {
@@ -2140,10 +2140,10 @@ const requestApproval = async (task: TaskEntity) => {
   }
   try {
     await store.updateTaskStatus(task.id, 'review')
-    notify.success(`«${task.title}»: درخواست تأیید تکمیل ثبت شد`)
+    notify.success(`«${task.title}»: درخواست تایید تکمیل ثبت شد`)
   }
   catch (err) {
-    notify.error(taskErrorMessage(err, 'ثبت درخواست تأیید تکمیل انجام نشد'))
+    notify.error(taskErrorMessage(err, 'ثبت درخواست تایید تکمیل انجام نشد'))
   }
 }
 
@@ -2508,7 +2508,7 @@ const ganttDayPx = computed(() => (ganttSpan.value === 1 ? 32 : 14))
 const ganttLegend = [
   { label: 'در انتظار انجام', cls: 'bg-slate-400' },
   { label: 'در حال انجام', cls: 'bg-primary' },
-  { label: 'درخواست تأیید', cls: 'bg-amber-500' },
+  { label: 'درخواست تایید', cls: 'bg-amber-500' },
   { label: 'انجام‌شده', cls: 'bg-success' },
 ]
 const ganttBarClass = (status: string) => ({

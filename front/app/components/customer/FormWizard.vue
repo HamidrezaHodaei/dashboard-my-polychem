@@ -751,8 +751,8 @@
           <div class="space-y-3">
             <div class="flex items-center justify-between">
               <div>
-                <Label class="font-semibold">تأمین‌کنندگان فعلی مشتری</Label>
-                <p class="text-xs text-muted-foreground">اختیاری؛ برای هر تأمین‌کننده، محصول و گریدی را که مشتری از او می‌خرد وارد کنید.</p>
+                <Label class="font-semibold">تامین‌کنندگان فعلی مشتری</Label>
+                <p class="text-xs text-muted-foreground">اختیاری؛ برای هر تامین‌کننده، محصول و گریدی را که مشتری از او می‌خرد وارد کنید.</p>
               </div>
               <Button
                 type="button"
@@ -761,7 +761,7 @@
                 class="gap-1.5"
                 @click="form.current_suppliers.push(blankCurrentSupplier())"
               >
-                <Icon name="lucide:plus" class="size-4" /> افزودن تأمین‌کننده
+                <Icon name="lucide:plus" class="size-4" /> افزودن تامین‌کننده
               </Button>
             </div>
             <div
@@ -773,16 +773,16 @@
                 <Input
                   v-model="s.name"
                   dir="auto"
-                  placeholder="نام تأمین‌کننده"
+                  placeholder="نام تامین‌کننده"
                   :disabled="!!s.supplier_id"
                 />
-                <Badge v-if="s.supplier_id" variant="secondary" class="shrink-0 font-normal">متصل به تأمین‌کننده ثبت‌شده</Badge>
+                <Badge v-if="s.supplier_id" variant="secondary" class="shrink-0 font-normal">متصل به تامین‌کننده ثبت‌شده</Badge>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
                   class="size-8 shrink-0 text-muted-foreground hover:text-destructive"
-                  aria-label="حذف تأمین‌کننده"
+                  aria-label="حذف تامین‌کننده"
                   @click="form.current_suppliers.splice(i, 1)"
                 >
                   <Icon name="lucide:trash-2" class="size-4" />
@@ -790,7 +790,7 @@
               </div>
               <div class="space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                  <p class="text-xs font-semibold text-muted-foreground">گرید / محصولی که از این تأمین‌کننده مصرف می‌شود</p>
+                  <p class="text-xs font-semibold text-muted-foreground">گرید / محصولی که از این تامین‌کننده مصرف می‌شود</p>
                   <Button
                     type="button"
                     variant="outline"
@@ -1189,7 +1189,7 @@ const steps = [
   { key: 'needs', title: 'نیاز محصولی' },
   { key: 'status', title: 'وضعیت و همکاری' },
   { key: 'terms', title: 'شرایط تجاری' },
-  { key: 'followup', title: 'پیگیری و تأیید' },
+  { key: 'followup', title: 'پیگیری و تایید' },
 ]
 const typeCards = [
   { value: 'LEGAL' as const, title: 'شخص حقوقی', text: 'شرکت ثبت‌شده با شناسه ملی مستقل.', icon: 'lucide:building-2' },

@@ -16,7 +16,7 @@ from flask import Blueprint, current_app, g, request
 
 from app.core.auth import services
 from app.core.auth.decorators import require_authenticated
-from app.core.auth.schemas import AvatarUpload, LoginRequest, UserPublic
+from app.core.auth.schemas import AvatarUpload, ChangePasswordRequest, LoginRequest, UserPublic
 from app.core.roles.models import Role
 from app.core.authorization.models import UserRole
 from app.extensions import db
@@ -141,6 +141,18 @@ def logout():
     response, status_code = success_response(data={})
     _clear_refresh_cookie(response)
     return response, status_code
+
+
+@bp.post("/auth/change-password")
+@require_authenticated
+def change_password():
+    """A signed-in user changes THEIR OWN password (no special permission needed)."""
+    payload = ChangePasswordRequest.model_validate(request.get_json(silent=True) or {})
+    services.change_own_password(
+        g.current_user, payload.current_password, payload.new_password,
+        keep_refresh_token=_current_refresh_cookie(), ip_address=request.remote_addr,
+    )
+    return success_response(data={})
 
 
 def _public_user(user) -> dict:

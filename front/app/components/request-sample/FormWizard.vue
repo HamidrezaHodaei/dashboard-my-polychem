@@ -246,7 +246,7 @@
           <p v-if="submitErrors.length" class="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
             قبل از ثبت نهایی این موارد را کامل کنید: {{ submitErrors.join('، ') }}
           </p>
-          <p class="text-xs text-muted-foreground">ثبت نهایی به معنی تأیید نیست؛ درخواست به مدیر ارسال می‌شود و تا تصمیم او در وضعیت «در انتظار تأیید» می‌ماند.</p>
+          <p class="text-xs text-muted-foreground">ثبت نهایی به معنی تایید نیست؛ درخواست به مدیر ارسال می‌شود و تا تصمیم او در وضعیت «در انتظار تایید» می‌ماند.</p>
         </section>
       </div>
 

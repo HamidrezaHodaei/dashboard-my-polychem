@@ -53,18 +53,24 @@ def _plan(req: PurchaseRequest, item, kind: str, frm, to, note: str | None):
         if to == PS.VOID.value:
             return creator, "PURCHASE_VOID", "درخواست خرید ابطال شد", f"{ref}" + (f": {note}" if note else " ابطال شد.")
         if to == PS.SOURCING.value:
-            return creator, "PURCHASE_STATUS", "درخواست خرید در مرحلهٔ تأمین است", f"{ref} وارد مرحلهٔ استعلام و تأمین شد."
+            return creator, "PURCHASE_STATUS", "درخواست خرید در مرحلهٔ تامین است", f"{ref} وارد مرحلهٔ استعلام و تامین شد."
         if to == PS.COMPLETED.value:
             return creator, "PURCHASE_STATUS", "درخواست خرید تکمیل شد", f"همهٔ کالاهای {ref} تحویل شد."
         return None
     if to == IS.AWAITING_APPROVAL.value:
-        return _holders("manager"), "PURCHASE_APPROVAL", "درخواست خرید منتظر تأیید شما است", f"{ref}{unit} برای تصمیم مدیر ارسال شد."
+        return _holders("manager"), "PURCHASE_APPROVAL", "درخواست خرید منتظر تایید شما است", f"{ref}{unit} برای تصمیم مدیر ارسال شد."
     if to == IS.IN_FINANCE.value:
-        return _holders("finance"), "PURCHASE_FINANCE", "درخواست خرید برای پرداخت ارجاع شد", f"{ref} توسط مدیر تأیید شد و منتظر پرداخت است."
+        return _holders("finance"), "PURCHASE_FINANCE", "درخواست خرید برای پرداخت ارجاع شد", f"{ref} توسط مدیر تایید شد و منتظر پرداخت است."
     if to == IS.INQUIRY.value and frm == IS.AWAITING_APPROVAL.value:
         return _holders("procure"), "PURCHASE_MANAGER_RETURN", "مدیر یک کالا را به تدارکات برگرداند", f"{ref}: {note or 'نیاز به بازنگری استعلام دارد.'}"
     if to == IS.PAID.value:
-        return _holders("procure"), "PURCHASE_PAID", "پرداخت انجام شد", f"پرداخت کالای {ref} ثبت شد؛ ادامهٔ تأمین با تدارکات است."
+        return _holders("procure"), "PURCHASE_PAID", "پرداخت انجام شد", f"پرداخت کالای {ref} ثبت شد؛ ادامهٔ تامین با تدارکات است."
+    if to == IS.DELIVERED.value:
+        from app.modules.purchases import finance as FIN
+        s = FIN.summary(item) if item is not None else None
+        if s is not None and s["post_open"]:
+            return (_holders("finance"), "PURCHASE_BALANCE_DUE", "مانده پرداخت پس از تحویل",
+                    f"کالای {ref} تحویل شد و مانده‌ی قابل پرداخت ({S.num(s['balance']):,} ریال) منتظر تسویه است.")
     if to in (IS.SHIPPING.value, IS.DELIVERED.value):
         word = "در حال حمل است" if to == IS.SHIPPING.value else "تحویل شد"
         return creator, "PURCHASE_STATUS", f"کالای درخواست خرید {word}", f"یکی از کالاهای {ref} {word}."

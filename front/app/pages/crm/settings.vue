@@ -3,19 +3,8 @@
     <AccessPageHeader
       section="مدیریت فروش و مشتریان"
       title="تنظیمات فروش"
-      description="روش‌های پرداخت فروش و روش‌های تحویل نمونه. مشتریان، گریدها، استان‌ها و صنعت‌ها از بانک مشتریان می‌آیند و اینجا تعریف نمی‌شوند."
+      description="روش‌های پرداخت فروش و روش‌های تحویل نمونه."
     />
-
-    <Alert>
-      <Icon name="lucide:info" class="size-4" />
-      <AlertTitle>گریدها از بانک مشتریان می‌آیند</AlertTitle>
-      <AlertDescription>
-        فهرست گریدهای فروش همان فهرست «نام گرید» در پرونده مشتریان است و جداگانه ثبت نمی‌شود.
-        برای افزودن، ویرایش یا حذف گرید، از بخش
-        <NuxtLink to="/crm/customers" class="font-medium underline underline-offset-4">بانک مشتریان</NuxtLink>
-        استفاده کنید.
-      </AlertDescription>
-    </Alert>
 
     <Card class="gap-4 p-5 shadow-none">
       <div class="flex items-center justify-between">

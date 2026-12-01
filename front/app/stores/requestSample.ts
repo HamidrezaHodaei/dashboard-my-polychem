@@ -180,15 +180,7 @@ export const useRequestSampleStore = defineStore('requestSample', () => {
   }
   const deleteFile = (id: string) => apiFetch(`${base}/files/${id}`, { method: 'DELETE' })
   async function downloadFile(f: Pick<SampleFile, 'id' | 'name'>) {
-    const blob = await apiFetchBlob(`${base}/files/${f.id}`)
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = f.name
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    URL.revokeObjectURL(url)
+    await viewOrDownload(f.name, () => apiFetchBlob(`${base}/files/${f.id}`))
   }
   const fetchCustomer = (id: number) => apiFetch<Record<string, any>>(`/customers/${id}`)
 

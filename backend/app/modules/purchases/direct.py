@@ -77,11 +77,11 @@ def _apply(d: PurchaseDirect, body: DirectIn, *, creating: bool) -> None:
         sid = data.get("supplier_id")
         if sid is not None:
             sup = db.session.get(Supplier, sid)
-            S._need(sup is not None and sup.deleted_at is None, "تأمین‌کنندهٔ انتخاب‌شده در بانک تأمین‌کنندگان پیدا نشد.", "supplier_id")
+            S._need(sup is not None and sup.deleted_at is None, "تامین‌کنندهٔ انتخاب‌شده در بانک تامین‌کنندگان پیدا نشد.", "supplier_id")
             d.supplier_id, d.supplier_name = sup.id, sup.display_name
         else:  # a vendor that is not in the supplier bank: its name is typed
             name = (data.get("supplier_name") or "").strip()
-            S._need(name, "تأمین‌کننده را انتخاب کنید یا نام او را بنویسید.", "supplier_name")
+            S._need(name, "تامین‌کننده را انتخاب کنید یا نام او را بنویسید.", "supplier_name")
             d.supplier_id, d.supplier_name = None, name
 
 

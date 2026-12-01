@@ -9,10 +9,10 @@
       <!-- Header -->
       <DialogHeader class="border-b px-6 py-4 text-right">
         <DialogTitle class="text-lg font-semibold">
-          {{ isEdit ? 'ویرایش تأمین‌کننده' : 'تأمین‌کننده جدید' }}
+          {{ isEdit ? 'ویرایش تامین‌کننده' : 'تامین‌کننده جدید' }}
         </DialogTitle>
         <DialogDescription class="sr-only">
-          فرم چهارمرحله‌ای برای {{ isEdit ? 'ویرایش' : 'افزودن' }} تأمین‌کننده.
+          فرم چهارمرحله‌ای برای {{ isEdit ? 'ویرایش' : 'افزودن' }} تامین‌کننده.
         </DialogDescription>
       </DialogHeader>
 
@@ -63,7 +63,7 @@
         <!-- Step 1: identity -->
         <template v-if="step === 0">
           <div class="space-y-2">
-            <Label class="text-sm font-semibold">نوع تأمین‌کننده</Label>
+            <Label class="text-sm font-semibold">نوع تامین‌کننده</Label>
             <div class="grid gap-3 sm:grid-cols-2">
               <button
                 v-for="t in typeCards"
@@ -390,7 +390,7 @@
 
           <div class="grid gap-4 sm:grid-cols-2">
             <div class="space-y-1.5">
-              <Label class="font-semibold">ایمیل شرکت / تأمین‌کننده</Label>
+              <Label class="font-semibold">ایمیل شرکت / تامین‌کننده</Label>
               <Input
                 v-model="form.email"
                 type="email"
@@ -487,7 +487,7 @@
               </SelectContent>
             </Select>
             <p class="text-xs text-muted-foreground">
-              همین فهرست در فرم ثبت‌نام عمومی تأمین‌کنندگان نیز نمایش داده می‌شود.
+              همین فهرست در فرم ثبت‌نام عمومی تامین‌کنندگان نیز نمایش داده می‌شود.
             </p>
           </div>
 
@@ -541,7 +541,7 @@
 
           <div class="grid gap-4 sm:grid-cols-2">
             <div class="space-y-1.5">
-              <Label class="font-semibold">ظرفیت تأمین</Label>
+              <Label class="font-semibold">ظرفیت تامین</Label>
               <Input
                 v-model="form.capacity"
                 dir="auto"
@@ -628,7 +628,7 @@
               <div>
                 <Label class="font-semibold">کالاها و خدمات</Label>
                 <p class="text-xs text-muted-foreground">
-                  برای هر کالا یا خدمتی که تأمین‌کننده ارائه می‌کند، یک مورد اضافه کنید.
+                  برای هر کالا یا خدمتی که تامین‌کننده ارائه می‌کند، یک مورد اضافه کنید.
                 </p>
               </div>
               <Button
@@ -1135,7 +1135,7 @@ const steps = [
 ]
 const typeCards = [
   { value: 'LEGAL' as const, title: 'شخص حقوقی', text: 'شرکت ثبت‌شده با شناسه ملی مستقل.', icon: 'lucide:building-2' },
-  { value: 'INDIVIDUAL' as const, title: 'شخص حقیقی', text: 'تأمین‌کننده مستقل که با نام خود فعالیت می‌کند.', icon: 'lucide:user-round' },
+  { value: 'INDIVIDUAL' as const, title: 'شخص حقیقی', text: 'تامین‌کننده مستقل که با نام خود فعالیت می‌کند.', icon: 'lucide:user-round' },
 ]
 
 const form = reactive<SupplierFormState>(blankSupplierForm())
@@ -1287,7 +1287,7 @@ async function submit(finalize = true) {
     emit('update:open', false)
   }
   catch (e) {
-    notify.error(e instanceof ApiError ? requestErrorMessage(e, e.message) : 'ذخیره تأمین‌کننده انجام نشد.')
+    notify.error(e instanceof ApiError ? requestErrorMessage(e, e.message) : 'ذخیره تامین‌کننده انجام نشد.')
   }
   finally {
     saving.value = false

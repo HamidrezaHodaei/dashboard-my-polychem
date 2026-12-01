@@ -147,15 +147,7 @@ export const useMailStore = defineStore('mail', {
       catch { /* an already-removed upload is fine */ }
     },
     async downloadFile(f: MailFile) {
-      const blob = await apiFetchBlob(`/mail/attachments/${f.id}`)
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = f.name
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      URL.revokeObjectURL(url)
+      await viewOrDownload(f.name, () => apiFetchBlob(`/mail/attachments/${f.id}`))
     },
     async send(p: ComposePayload, draftId: number | null): Promise<MailMessage> {
       const res = draftId

@@ -16,7 +16,7 @@ const page = ref(1)
 const pageSize = 8
 const selected = ref<string[]>([])
 
-const typeLabel: Record<Party['type'], string> = { customer: 'مشتری', supplier: 'تأمین‌کننده', person: 'شخص', company: 'شرکت' }
+const typeLabel: Record<Party['type'], string> = { customer: 'مشتری', supplier: 'تامین‌کننده', person: 'شخص', company: 'شرکت' }
 
 const filtered = computed(() => items.value.filter((p) => {
   if (search.value && !p.name.includes(search.value) && !p.mobile.includes(search.value)) return false
@@ -71,7 +71,7 @@ function exportPdf() { notify.info('خروجی PDF آماده‌سازی شد.')
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-xl font-bold text-ink-900">طرف‌حساب‌ها</h1>
-        <p class="mt-1 text-sm text-ink-700/60">مدیریت مشتریان، تأمین‌کنندگان، اشخاص و شرکت‌ها</p>
+        <p class="mt-1 text-sm text-ink-700/60">مدیریت مشتریان، تامین‌کنندگان، اشخاص و شرکت‌ها</p>
       </div>
       <NuxtLink to="/finance/parties/create" class="rounded-lg bg-gain-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-gain-700">
         + طرف‌حساب جدید
@@ -81,7 +81,7 @@ function exportPdf() { notify.info('خروجی PDF آماده‌سازی شد.')
     <div class="flex flex-wrap items-center gap-2">
       <AppSearchInput v-model="search" placeholder="جستجو بر اساس نام یا موبایل..." />
       <AppSelect v-model="typeFilter" placeholder="همه انواع" class="w-40" :options="[
-        { value: 'customer', label: 'مشتری' }, { value: 'supplier', label: 'تأمین‌کننده' },
+        { value: 'customer', label: 'مشتری' }, { value: 'supplier', label: 'تامین‌کننده' },
         { value: 'person', label: 'شخص' }, { value: 'company', label: 'شرکت' },
       ]" />
       <AppSelect v-model="statusFilter" placeholder="All statuses" class="w-36" :options="[

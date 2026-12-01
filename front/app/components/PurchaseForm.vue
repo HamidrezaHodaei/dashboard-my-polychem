@@ -41,7 +41,7 @@ function removeItem(id: string) {
 
 const errors = reactive<Record<string, string | null>>({})
 function validateForm() {
-  errors.supplierId = validate(form.supplierId, [required('تأمین‌کننده')])
+  errors.supplierId = validate(form.supplierId, [required('تامین‌کننده')])
   errors.date = validate(form.date, [required('تاریخ')])
   return !Object.values(errors).some(Boolean) && form.items.every((it) => it.title)
 }
@@ -69,7 +69,7 @@ function submit() {
 <template>
   <form class="space-y-4" @submit.prevent="submit">
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <AppSelect v-model="form.supplierId" label="تأمین‌کننده" required placeholder="انتخاب کنید" :options="supplierOptions" :error="errors.supplierId" />
+      <AppSelect v-model="form.supplierId" label="تامین‌کننده" required placeholder="انتخاب کنید" :options="supplierOptions" :error="errors.supplierId" />
       <AppDatePicker v-model="form.date" label="تاریخ خرید" required :error="errors.date" />
     </div>
 

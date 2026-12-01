@@ -58,7 +58,7 @@
             <TableRow
               v-for="s in store.sales"
               :key="s.id"
-              class="border-b border-slate-300/70 transition-colors odd:bg-white even:bg-slate-100 hover:bg-amber-100/70 dark:border-zinc-700 dark:odd:bg-zinc-900 dark:even:bg-zinc-800 dark:hover:bg-amber-300/15"
+              class="border-b border-border transition-colors odd:bg-card even:bg-muted/40 hover:bg-accent data-[state=selected]:bg-muted"
             >
               <TableCell class="whitespace-nowrap">{{ toPersianDigits(s.date) }}</TableCell>
               <TableCell>
@@ -96,13 +96,7 @@
         <div v-else class="p-8 text-center text-sm text-muted-foreground">فروشی با این فیلترها پیدا نشد.</div>
       </div>
 
-      <div v-if="store.total > store.perPage" class="flex items-center justify-between border-t p-4 text-sm text-muted-foreground">
-        <span>صفحه {{ faNum(store.page) }} از {{ faNum(pageCount) }} &middot; مجموع {{ faNum(store.total) }} مورد</span>
-        <div class="flex gap-2">
-          <Button variant="outline" size="sm" :disabled="store.page <= 1 || store.salesLoading" @click="store.setPage(store.page - 1)">قبلی</Button>
-          <Button variant="outline" size="sm" :disabled="store.page >= pageCount || store.salesLoading" @click="store.setPage(store.page + 1)">بعدی</Button>
-        </div>
-      </div>
+      <NumberedPagination :page="store.page" :page-size="store.perPage" :total="store.total" :loading="store.salesLoading" @update:page="(p: number) => store.setPage(p)" />
     </Card>
 
     <CrmSaleDialog v-model:open="dialogOpen" :mode="dialogMode" :sale="selected" @saved="reload" />

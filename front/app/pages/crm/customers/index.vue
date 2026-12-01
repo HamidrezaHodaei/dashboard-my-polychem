@@ -180,7 +180,7 @@
             <TableRow
               v-for="c in store.customers"
               :key="c.id"
-              class="border-b border-slate-300/70 transition-colors odd:bg-white even:bg-slate-100 hover:bg-amber-100/70 dark:border-zinc-700 dark:odd:bg-zinc-900 dark:even:bg-zinc-800 dark:hover:bg-amber-300/15"
+              class="border-b border-border transition-colors odd:bg-card even:bg-muted/40 hover:bg-accent data-[state=selected]:bg-muted"
             >
               <TableCell>
                 <template v-if="c.customer_type !== 'LEGAL' && c.brand_name">
@@ -398,7 +398,7 @@
               </dl>
             </div>
             <div v-if="viewing.current_suppliers.length" class="space-y-2 pt-1">
-              <p class="text-xs font-semibold text-muted-foreground">تأمین‌کنندگان فعلی</p>
+              <p class="text-xs font-semibold text-muted-foreground">تامین‌کنندگان فعلی</p>
               <ul class="space-y-2">
                 <li v-for="(s, i) in viewing.current_suppliers" :key="i" class="rounded-lg border px-3 py-2">
                   <p class="font-medium" dir="auto">{{ s.name }}</p>
@@ -646,7 +646,7 @@ const activityModel = computed({
   set: (v: string) => { store.filters.activity_type = v === 'all' ? '' : v as typeof store.filters.activity_type },
 })
 const REVIEW_FILTER_LABELS = {
-  PENDING: 'در انتظار بررسی', APPROVED: 'تأیید', REJECTED: 'رد درخواست', NEEDS_EDIT: 'نیازمند ویرایش یا تکمیل اطلاعات',
+  PENDING: 'در انتظار بررسی', APPROVED: 'تایید', REJECTED: 'رد درخواست', NEEDS_EDIT: 'نیازمند ویرایش یا تکمیل اطلاعات',
 } as const
 const reviewStatusModel = computed({
   get: () => store.filters.review_status || 'all',

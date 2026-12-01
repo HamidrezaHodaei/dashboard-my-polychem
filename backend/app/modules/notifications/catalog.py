@@ -8,11 +8,11 @@ it is simply delivered under "other" until it is classified here.
 CATEGORIES: list[dict] = [
     {"key": "tasks", "label": "امور محوله", "description": "امور جدید، ارجاع و منشن"},
     {"key": "reminders", "label": "موعدها و یادآوری‌ها", "description": "نزدیک شدن یا گذشتن موعد، پیگیری مشتری و نمونه"},
-    {"key": "purchases", "label": "درخواست‌های خرید", "description": "ثبت، استعلام، تأیید مدیر، پرداخت و تحویل"},
-    {"key": "samples", "label": "درخواست نمونه", "description": "تأیید، ارسال، تحویل و بازخورد"},
-    {"key": "reviews", "label": "بررسی و تأیید", "description": "نتیجه و درخواست بررسی ثبت‌ها (تأمین‌کننده، مشتری، لجستیک)"},
+    {"key": "purchases", "label": "درخواست‌های خرید", "description": "ثبت، استعلام، تایید مدیر، پرداخت و تحویل"},
+    {"key": "samples", "label": "درخواست نمونه", "description": "تایید، ارسال، تحویل و بازخورد"},
+    {"key": "reviews", "label": "بررسی و تایید", "description": "نتیجه و درخواست بررسی ثبت‌ها (تامین‌کننده، مشتری، لجستیک)"},
     {"key": "mail", "label": "مکاتبات", "description": "نامه‌های جدید"},
-    {"key": "leave", "label": "مرخصی", "description": "درخواست و تأیید مرخصی"},
+    {"key": "leave", "label": "مرخصی", "description": "درخواست و تایید مرخصی"},
     {"key": "other", "label": "سایر", "description": "اعلان‌های عمومی"},
 ]
 CATEGORY_KEYS = [c["key"] for c in CATEGORIES]

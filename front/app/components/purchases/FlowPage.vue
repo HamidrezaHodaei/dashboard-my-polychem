@@ -7,7 +7,7 @@
     <div v-else-if="!req" class="p-10 text-center text-muted-foreground">در حال بارگذاری…</div>
     <template v-else>
       <PurchasesFlowForm v-if="editing" :edit="req" @saved="r => { req = r; editing = false }" />
-      <PurchasesFlowDetail v-else :request="req" @updated="r => req = r" @edit="editing = true" />
+      <PurchasesFlowDetail v-else :request="req" @updated="r => req = r" @edit="editing = true" @deleted="navigateTo(props.back)" />
     </template>
   </ContainerWrapper>
 </template>
@@ -15,7 +15,7 @@
 <script setup lang="ts">
 import type { FlowRequest } from '~/utils/purchaseFlow'
 
-defineProps<{ back: string, backLabel: string }>()
+const props = defineProps<{ back: string, backLabel: string }>()
 const store = usePurchaseFlowStore()
 const route = useRoute()
 const req = ref<FlowRequest | null>(null)

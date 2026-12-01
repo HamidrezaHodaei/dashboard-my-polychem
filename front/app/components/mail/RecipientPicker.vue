@@ -52,8 +52,9 @@ function onKey(e: KeyboardEvent) {
       <span
         v-for="p in modelValue"
         :key="p.id"
-        class="flex max-w-full items-center gap-1 rounded-sm border bg-muted/50 py-0.5 ps-2 pe-0.5 text-xs"
+        class="flex max-w-full items-center gap-1.5 rounded-sm border bg-muted/50 py-0.5 ps-1 pe-0.5 text-xs"
       >
+        <MailPersonAvatar :person="p" size="size-5" />
         <span class="max-w-40 truncate sm:max-w-56">{{ p.full_name }}</span>
         <button type="button" class="px-2 py-1.5 text-base leading-none text-muted-foreground hover:text-destructive" :aria-label="`حذف ${p.full_name}`" @click="remove(p.id)">
           ×
@@ -88,6 +89,7 @@ function onKey(e: KeyboardEvent) {
         :class="i === active && 'bg-accent'"
         @mousedown.prevent="add(p)"
       >
+        <MailPersonAvatar :person="p" size="size-9" />
         <span class="min-w-0 flex-1">
           <span class="block truncate text-sm">{{ p.full_name }}</span>
           <span class="block truncate text-xs text-muted-foreground" dir="ltr">{{ p.email }} · @{{ p.username }}</span>

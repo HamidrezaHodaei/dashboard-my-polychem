@@ -33,7 +33,7 @@ def staff(*actions):
 @pytest.fixture()
 def world(app):
     cats = [SupplierCategory(name="پلیمر و رزین", sort_order=1), SupplierCategory(name="بسته‌بندی", sort_order=2)]
-    sups = [Supplier(company_name=f"تأمین {i}", supplier_type="LEGAL", status="ACTIVE") for i in range(3)]
+    sups = [Supplier(company_name=f"تامین {i}", supplier_type="LEGAL", status="ACTIVE") for i in range(3)]
     db.session.add_all(cats + sups)
     db.session.flush()
     prods = [PurchaseProduct(name="رزین PP", code="RS-1", unit="کیلوگرم", category_id=cats[0].id),
@@ -130,6 +130,18 @@ def test_registration_validation(client, world):
 def test_only_warehouse_registers(client, world):
     for who in (staff("procure"), staff("finance"), staff("read"), staff()):
         assert client.post(f"{BASE}/requests", json=head(world, [line(world)]), headers=who).status_code == 403
+
+
+def test_warehouse_stock_create_can_register_purchase_request(app, client, world):
+    """The matrix row 'Warehouse' (warehouse.stock.*) must open the warehouse side of the purchase flow."""
+    with app.app_context():
+        user = make_user()
+        grant_user_permission(user, make_permission("warehouse.stock.create"), ScopeType.GLOBAL, None)
+        db.session.commit()
+        headers = auth_headers(user)
+    assert client.get("/api/me/navigation", headers=headers).get_json()["data"]["navigation"][0]["key"] == "purchase_warehouse"
+    assert client.get(f"{BASE}/meta", headers=headers).get_json()["data"]["my_permissions"]["warehouse"] is True
+    assert client.post(f"{BASE}/requests", json=head(world, [line(world)]), headers=headers).status_code == 201
 
 
 # ── the whole path with independent items ────────────────────────────

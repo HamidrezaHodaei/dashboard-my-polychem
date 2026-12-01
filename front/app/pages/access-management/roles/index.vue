@@ -90,33 +90,13 @@
         </TableBody>
       </Table>
       <AccessEmptyState v-else />
-      <div class="flex items-center justify-between border-t p-4 text-sm text-muted-foreground">
-        <span>نمایش {{ roles.length }} مورد از {{ total }} نقش</span>
-        <div class="flex gap-1">
-          <Button
-            variant="outline"
-            size="icon"
-            :disabled="page <= 1 || loading"
-            @click="page--; load()"
-          >
-            <Icon
-              name="lucide:chevron-left"
-              class="size-4"
-            />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            :disabled="page >= totalPages || loading"
-            @click="page++; load()"
-          >
-            <Icon
-              name="lucide:chevron-right"
-              class="size-4"
-            />
-          </Button>
-        </div>
-      </div>
+      <NumberedPagination
+        :page="page"
+        :page-size="perPage"
+        :total="total"
+        :loading="loading"
+        @update:page="(p: number) => { page = p; load() }"
+      />
     </Card>
 
     <Dialog v-model:open="showForm">

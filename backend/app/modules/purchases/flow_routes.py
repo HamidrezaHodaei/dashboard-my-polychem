@@ -22,9 +22,13 @@ Every handler only parses the body; permissions and rules are in flow.py.
 from flask import Blueprint, g, request
 
 from app.core.auth.decorators import require_authenticated
+from app.utils.responses import error_response
+from app.extensions import db
 from app.modules.purchases import flow
+from app.modules.purchases import services as S
 from app.modules.purchases.flow_schemas import (
-    FinanceReturnIn, FlowRequestIn, ItemStatusIn, ManagerDecisionIn, OptionIn, PaymentIn, QuoteIn, ReceiptIn,
+    ChequeStatusIn, FinanceReturnIn, FlowRequestIn, ItemStatusIn, ManagerDecisionIn, OptionIn, PaymentIn, QuoteIn, ReceiptIn,
+    TransactionIn, DeliveryDueIn, DeliveryIn, FollowupIn, ReminderConfigIn, ResponsibleIn,
     SlaIn, StatusIn, SubmitItemsIn, SupplyPlaceIn,
 )
 from app.utils.pagination import parse_pagination
@@ -105,6 +109,13 @@ def get_(request_id: int):
     return _ok(flow.get_request(g.current_user, request_id))
 
 
+@bp.delete("/requests/<int:request_id>")
+@require_authenticated
+def delete_(request_id: int):
+    flow.delete_request(g.current_user, request_id, request.remote_addr)
+    return success_response(data={"id": request_id, "deleted": True})
+
+
 @bp.put("/requests/<int:request_id>")
 @require_authenticated
 def update(request_id: int):
@@ -162,6 +173,119 @@ def decision(request_id: int, item_id: int):
 @require_authenticated
 def payment(request_id: int, item_id: int):
     return _ok(flow.record_payment(g.current_user, request_id, item_id, PaymentIn.model_validate(_json()), request.remote_addr))
+
+
+@bp.post("/requests/<int:request_id>/items/<int:item_id>/transactions")
+@require_authenticated
+def transaction(request_id: int, item_id: int):
+    return _ok(flow.record_transaction(g.current_user, request_id, item_id, TransactionIn.model_validate(_json()), request.remote_addr), 201)
+
+
+@bp.post("/requests/<int:request_id>/items/<int:item_id>/transactions/<int:tx_id>/cheque-status")
+@require_authenticated
+def cheque_status(request_id: int, item_id: int, tx_id: int):
+    return _ok(flow.set_cheque_status(g.current_user, request_id, item_id, tx_id, ChequeStatusIn.model_validate(_json()), request.remote_addr))
+
+
+@bp.put("/requests/<int:request_id>/items/<int:item_id>/delivery-due")
+@require_authenticated
+def delivery_due(request_id: int, item_id: int):
+    body = DeliveryDueIn.model_validate(_json())
+    return _ok(flow.set_delivery_due(g.current_user, request_id, item_id, body.due_date, request.remote_addr))
+
+
+@bp.put("/requests/<int:request_id>/items/<int:item_id>/responsible")
+@require_authenticated
+def responsible(request_id: int, item_id: int):
+    body = ResponsibleIn.model_validate(_json())
+    return _ok(flow.set_responsible(g.current_user, request_id, item_id, body.user_id, request.remote_addr))
+
+
+@bp.post("/requests/<int:request_id>/items/<int:item_id>/followup")
+@require_authenticated
+def followup(request_id: int, item_id: int):
+    body = FollowupIn.model_validate(_json())
+    return _ok(flow.record_followup(g.current_user, request_id, item_id, body.note, request.remote_addr))
+
+
+@bp.post("/requests/<int:request_id>/items/<int:item_id>/delivery")
+@require_authenticated
+def delivery(request_id: int, item_id: int):
+    body = DeliveryIn.model_validate(_json())
+    return _ok(flow.record_delivery(g.current_user, request_id, item_id, body.quantity, body.file_id, request.remote_addr))
+
+
+def _report_access(actor):
+    S.require_any(actor, ("read", "procure", "manager"))
+
+
+@bp.get("/requests/<int:request_id>/inquiry-report")
+@require_authenticated
+def inquiry_report_get(request_id: int):
+    """The official inquiry report, built from the real quotations. `?version=N` opens an older version."""
+    from app.modules.purchases import inquiry_report
+    _report_access(g.current_user)
+    req = flow._load(request_id)
+    rep = inquiry_report.report_for(req, request.args.get("version", type=int))
+    if rep is None:
+        return success_response(data=None)
+    return success_response(data=rep)
+
+
+@bp.get("/requests/<int:request_id>/inquiry-report.docx")
+@require_authenticated
+def inquiry_report_docx(request_id: int):
+    from flask import Response
+    from app.modules.purchases import inquiry_report
+    _report_access(g.current_user)
+    req = flow._load(request_id)
+    rep = inquiry_report.report_for(req, request.args.get("version", type=int))
+    if rep is None:
+        return error_response("NOT_FOUND", "هنوز استعلامی برای گزارش ثبت نشده است.", 404)
+    blob = inquiry_report.to_docx(rep)
+    name = f"inquiry-{req.request_no}-v{rep['version']}.docx"
+    return Response(blob, mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+@bp.get("/analytics")
+@require_authenticated
+def analytics_get():
+    from app.modules.purchases import analytics
+    return success_response(data=analytics.build(g.current_user, request.args))
+
+
+@bp.get("/reminders")
+@require_authenticated
+def reminders_list():
+    from app.modules.purchases import reminders
+    return success_response(data=reminders.dashboard_rows(g.current_user))
+
+
+@bp.get("/reminders/config")
+@require_authenticated
+def reminders_config():
+    from app.modules.purchases import reminders
+    S.require(g.current_user, "settings")
+    c = reminders.get_config()
+    return success_response(data={"enabled": c.enabled, "offsets": c.offsets, "overdue_every_days": c.overdue_every_days,
+                                  "run_hour": c.run_hour, "extra_user_ids": c.extra_user_ids, "notify_managers": c.notify_managers})
+
+
+@bp.put("/reminders/config")
+@require_authenticated
+def reminders_config_save():
+    from app.modules.purchases import reminders
+    S.require(g.current_user, "settings")
+    body = ReminderConfigIn.model_validate(_json())
+    S._need(all(0 <= o <= 60 for o in body.offsets), "روزهای یادآوری باید بین ۰ و ۶۰ باشند.", "offsets")
+    c = reminders.get_config()
+    c.enabled, c.offsets = body.enabled, sorted(set(body.offsets), reverse=True)
+    c.overdue_every_days, c.run_hour = body.overdue_every_days, body.run_hour
+    c.extra_user_ids, c.notify_managers = sorted(set(body.extra_user_ids)), body.notify_managers
+    db.session.commit()
+    return success_response(data={"enabled": c.enabled, "offsets": c.offsets, "overdue_every_days": c.overdue_every_days,
+                                  "run_hour": c.run_hour, "extra_user_ids": c.extra_user_ids, "notify_managers": c.notify_managers})
 
 
 @bp.post("/requests/<int:request_id>/finance-return")

@@ -18,7 +18,7 @@ const RULES: [RegExp, string][] = [
   [/too large/i, 'حجم فایل بیش از حد مجاز است.'],
   [/file is empty/i, 'فایل خالی است.'],
   [/no file was sent/i, 'هیچ فایلی انتخاب نشده است.'],
-  [/as the assignee you can only change the status/i, 'به‌عنوان مسئول فقط می‌توانید «درخواست تأیید تکمیل» را ثبت کنید.'],
+  [/as the assignee you can only change the status/i, 'به‌عنوان مسئول فقط می‌توانید «درخواست تایید تکمیل» را ثبت کنید.'],
   [/missing permission|permission_denied/i, 'شما دسترسی لازم برای این کار را ندارید.'],
   [/was not found/i, 'مورد درخواستی پیدا نشد.'],
 ]

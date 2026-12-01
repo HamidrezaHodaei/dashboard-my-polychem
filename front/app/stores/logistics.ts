@@ -171,15 +171,7 @@ export const useLogisticsStore = defineStore('logistics', () => {
     return apiFetch<FileRef>('/logistics/public/files', { method: 'POST', body: fd })
   }
   async function downloadFile(ref: FileRef) {
-    const blob = await apiFetchBlob(`/logistics/files/${ref.id}`)
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = ref.name
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    URL.revokeObjectURL(url)
+    await viewOrDownload(ref.name, () => apiFetchBlob(`/logistics/files/${ref.id}`))
   }
 
   function setPage(next: number) {

@@ -320,7 +320,7 @@ DEFINITIONS = {
     "open": "درخواست‌های باز و در جریان بررسی: نه پایان‌یافته‌اند، نه لغو و نه ردشده؛ در هر مرحلهٔ گردش کار.",
     "spent": "مجموع هزینه به ریال: خریدهای پایان‌یافتهٔ درخواست‌ها (اقلام × قیمت نهایی + هزینه‌های جانبی؛ با فیلتر گروه/کالا فقط اقلام) به‌علاوهٔ خریدهای مستقیم.",
     "direct": "خریدهای مستقیم ثبت‌شده بدون درخواست و استعلام (بر اساس تاریخ خرید). با فیلتر وضعیت، وضعیت بررسی، واحد متقاضی یا شماره درخواست، در محاسبه نمی‌آیند.",
-    "savings": "مجموع (قیمت مبنای تأییدشده − قیمت نهایی) × مقدار خریداری‌شده به ریال، فقط برای اقلامی که قیمت مبنای تأییدشده دارند.",
+    "savings": "مجموع (قیمت مبنای تاییدشده − قیمت نهایی) × مقدار خریداری‌شده به ریال، فقط برای اقلامی که قیمت مبنای تاییدشده دارند.",
     "next_month": "اقلام درخواست‌های بازِ موردنیاز در ماه شمسی بعد: قیمت توافقی ← برآورد اقلام ← بودجهٔ درخواست.",
 }
 
@@ -571,7 +571,7 @@ def _supplier_performance(f: Filters, conds: list, directs: list) -> list[dict]:
 # ── export tables ────────────────────────────────────────────────────
 EXPORT_KINDS = {
     "overview": "گزارش کلی عملکرد خرید", "groups": "گزارش تفکیکی گروه‌های کالایی", "requests": "ریز اطلاعات درخواست‌ها",
-    "inquiries": "گزارش مقایسه استعلام‌ها", "suppliers": "گزارش تأمین‌کنندگان منتخب", "costs": "گزارش هزینه‌ها و صرفه‌جویی",
+    "inquiries": "گزارش مقایسه استعلام‌ها", "suppliers": "گزارش تامین‌کنندگان منتخب", "costs": "گزارش هزینه‌ها و صرفه‌جویی",
     "direct": "گزارش خریدهای مستقیم",
 }
 
@@ -597,7 +597,7 @@ def export_table(actor, kind: str, f: Filters) -> tuple[str, list[str], list[lis
                 ["تعداد کل درخواست‌های خرید", k["total"]["value"]], ["تعداد خریدهای پایان‌یافته", k["completed"]["value"]],
                 ["درخواست‌های باز و در جریان بررسی", k["open"]["value"]], ["مجموع هزینه‌های انجام‌شده، شامل خرید مستقیم (ریال)", k["spent"]["value"]],
                 ["تعداد خریدهای مستقیم", k["direct"]["value"]], ["مبلغ خریدهای مستقیم (ریال)", k["direct"]["amount"]],
-                ["میزان صرفه‌جویی محقق‌شده (ریال)", k["savings"]["value"] if k["savings"]["value"] is not None else "بدون قیمت مبنای تأییدشده"],
+                ["میزان صرفه‌جویی محقق‌شده (ریال)", k["savings"]["value"] if k["savings"]["value"] is not None else "بدون قیمت مبنای تاییدشده"],
                 [f"بودجه پیش‌بینی‌شده ماه آینده ({nm['month']}) (ریال)", nm["amount"]],
             ] + [[f"وضعیت بررسی: {s['label']}", s["count"]] for s in dash["review_counts"]] \
               + [[f"وضعیت گردش کار: {s['label']}", s["count"]] for s in dash["status_counts"]]
@@ -607,7 +607,7 @@ def export_table(actor, kind: str, f: Filters) -> tuple[str, list[str], list[lis
                        "مجموع هزینه (ریال)", "صرفه‌جویی (ریال)"], [
                 [g["name"], g["requests"], g["completed"], g["open"], g["direct_count"], g["direct_spent"], g["spent"],
                  g["savings"] if g["savings"] is not None else ""] for g in dash["groups"]]
-        return title, ["تأمین‌کننده", "تعداد استعلام", "تعداد انتخاب‌شده", "درصد انتخاب", "دفعات کمترین قیمت",
+        return title, ["تامین‌کننده", "تعداد استعلام", "تعداد انتخاب‌شده", "درصد انتخاب", "دفعات کمترین قیمت",
                        "مبلغ خریدهای پایان‌یافته (ریال)", "خریدهای مستقیم (تعداد)", "خریدهای مستقیم (ریال)", "میانگین زمان تحویل (روز)"], [
             [s["name"], s["inquiries"], s["selected"], s["win_rate"] if s["win_rate"] is not None else "",
              s["cheapest"], s["awarded"], s["direct_count"], s["direct_amount"], s["avg_delivery_days"] if s["avg_delivery_days"] is not None else ""]
@@ -632,7 +632,7 @@ def export_table(actor, kind: str, f: Filters) -> tuple[str, list[str], list[lis
                          S.num(sum(sav, ZERO)) if sav else "", L.DELIVERY[r.delivery_status.value], r.creator_name or ""])
         return title, ["شماره درخواست", "وضعیت گردش کار", "وضعیت بررسی", "توضیح بررسی", "اولویت", "شرکت/واحد متقاضی", "درخواست‌کننده", "موضوع", "تاریخ ثبت",
                        "تاریخ موردنیاز", "گروه‌های کالایی", "تعداد اقلام", "بودجه پیش‌بینی‌شده (ریال)", "برآورد اقلام (ریال)",
-                       "تأمین‌کنندهٔ منتخب", "مبلغ نهایی (ریال)", "صرفه‌جویی (ریال)", "وضعیت تحویل", "ثبت‌کننده"], rows
+                       "تامین‌کنندهٔ منتخب", "مبلغ نهایی (ریال)", "صرفه‌جویی (ریال)", "وضعیت تحویل", "ثبت‌کننده"], rows
     if kind == "inquiries":
         reqs = db.session.scalars(select(R).where(*conds).order_by(R.request_date.desc(), R.id.desc()).limit(limit)
                                   .options(selectinload(R.items), selectinload(R.inquiries).selectinload(PurchaseInquiry.lines))).all()
@@ -646,13 +646,13 @@ def export_table(actor, kind: str, f: Filters) -> tuple[str, list[str], list[lis
                              q.delivery_days if q.delivery_days is not None else "", q.validity_days if q.validity_days is not None else "",
                              q.payment_terms or "", "بله" if full and low is not None and S._dec(q.total_price) == low else "",
                              "بله" if q.id == r.selected_inquiry_id else ""])
-        return title, ["شماره درخواست", "موضوع", "تأمین‌کننده", "تاریخ استعلام", "قیمت پیشنهادی کل (ریال)", "هزینه‌های جانبی (ریال)",
+        return title, ["شماره درخواست", "موضوع", "تامین‌کننده", "تاریخ استعلام", "قیمت پیشنهادی کل (ریال)", "هزینه‌های جانبی (ریال)",
                        "زمان تحویل (روز)", "اعتبار (روز)", "شرایط پرداخت", "کمترین قیمت", "انتخاب‌شده"], rows
     if kind == "direct":
         D = PurchaseDirect
         drows = [] if f.requests_only else db.session.scalars(
             select(D).where(*direct_conditions(f)).order_by(D.purchase_date.desc(), D.id.desc()).limit(limit)).all()
-        return title, ["شماره خرید / سند", "تاریخ خرید", "شرح و نام کالا یا خدمت", "گروه کالایی", "تأمین‌کننده",
+        return title, ["شماره خرید / سند", "تاریخ خرید", "شرح و نام کالا یا خدمت", "گروه کالایی", "تامین‌کننده",
                        "مبلغ خرید (ریال)", "محل مصرف", "توضیحات", "ثبت‌کننده"], [
             [d.doc_no, _jd(d.purchase_date), d.title, d.category_name or "", d.supplier_name, S.num(d.amount),
              d.usage_place, d.description or "", d.creator_name or ""] for d in drows]
@@ -667,7 +667,7 @@ def export_table(actor, kind: str, f: Filters) -> tuple[str, list[str], list[lis
         rows.append([no, L.STATUS[st.value], _jd(rd), it.category_name, it.product_code or "", it.name, S.num(it.quantity), it.unit,
                      S.num(it.estimated_unit_price) if it.estimated_unit_price is not None else "",
                      S.num(it.reference_unit_price) if it.reference_unit_price is not None else "",
-                     "تأییدشده" if it.reference_approved_at else ("پیشنهادی" if it.reference_unit_price is not None else ""),
+                     "تاییدشده" if it.reference_approved_at else ("پیشنهادی" if it.reference_unit_price is not None else ""),
                      S.num(it.final_unit_price) if it.final_unit_price is not None else "",
                      S.num(it.purchased_quantity) if it.purchased_quantity is not None else "",
                      S.num(sav) if sav is not None else ""])

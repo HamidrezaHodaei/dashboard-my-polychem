@@ -3,7 +3,7 @@
  * (server side: backend/app/core/request_workflow.py).
  *
  *  PENDING     در انتظار بررسی
- *  APPROVED    تأیید
+ *  APPROVED    تایید
  *  REJECTED    رد درخواست
  *  NEEDS_EDIT  نیازمند ویرایش یا تکمیل اطلاعات   (the manager's explanation is mandatory)
  *
@@ -23,7 +23,7 @@ export interface MyActions {
 
 export const REQUEST_STATUS_LABELS: Record<RequestStatusKey, string> = {
   PENDING: 'در انتظار بررسی',
-  APPROVED: 'تأیید',
+  APPROVED: 'تایید',
   REJECTED: 'رد درخواست',
   NEEDS_EDIT: 'نیازمند ویرایش یا تکمیل اطلاعات',
   SUSPENDED: 'تعلیق',
@@ -38,7 +38,7 @@ export const REQUEST_STATUS_VARIANT: Record<RequestStatusKey, 'default' | 'secon
 }
 
 export const REQUEST_REVIEW_ACTIONS: Record<RequestReviewAction, { label: string, icon: string, noteRequired: boolean, hint?: string }> = {
-  APPROVE: { label: 'تأیید', icon: 'lucide:badge-check', noteRequired: false },
+  APPROVE: { label: 'تایید', icon: 'lucide:badge-check', noteRequired: false },
   REJECT: { label: 'رد درخواست', icon: 'lucide:circle-x', noteRequired: true, hint: 'دلیل رد را بنویسید.' },
   REQUEST_EDIT: {
     label: 'نیازمند ویرایش یا تکمیل اطلاعات', icon: 'lucide:file-pen-line', noteRequired: true,

@@ -181,7 +181,7 @@ export const WIZARD_STEPS = [
   { key: 'items', title: 'اقلام کالا' },
   { key: 'budget', title: 'بودجه و برآورد' },
   { key: 'inquiries', title: 'استعلام قیمت' },
-  { key: 'selection', title: 'انتخاب تأمین‌کننده' },
+  { key: 'selection', title: 'انتخاب تامین‌کننده' },
   { key: 'result', title: 'نتیجه خرید' },
 ] as const
 export type StepKey = typeof WIZARD_STEPS[number]['key']
@@ -201,7 +201,7 @@ export function fieldErrors(details: unknown): Record<string, string> {
 export const LIFECYCLE = [
   { key: 'entry', label: 'ثبت اطلاعات' },
   { key: 'inquiry', label: 'در حال استعلام' },
-  { key: 'selection', label: 'انتخاب تأمین‌کننده' },
+  { key: 'selection', label: 'انتخاب تامین‌کننده' },
   { key: 'purchase', label: 'انجام خرید' },
   { key: 'finance', label: 'ارسال به مالی' },
   { key: 'delivery', label: 'در حال تحویل و حمل' },

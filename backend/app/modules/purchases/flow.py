@@ -33,16 +33,22 @@ from app.modules.purchases import labels as L
 from app.modules.purchases import notifications as purchase_notifications
 from app.modules.purchases import services as S
 from app.modules.purchases.flow_schemas import (
-    FinanceReturnIn, FlowItemIn, FlowRequestIn, ItemStatusIn, ManagerDecisionIn, OptionIn, PaymentIn, QuoteIn, SlaIn,
+    ChequeStatusIn, FinanceReturnIn, FlowItemIn, FlowRequestIn, ItemStatusIn, ManagerDecisionIn, OptionIn, PaymentIn,
+    QuoteIn, SlaIn, StageIn, TransactionIn,
 )
 from app.modules.purchases.models import (
-    ItemStatus, PayMethod, PurchaseEvent, PurchaseFile, PurchaseItem, PurchaseItemPayment, PurchaseItemQuote,
+    ChequeStatus, ItemStatus, PayMethod, PayModel, PurchaseEvent, PurchaseFile, PurchaseItem, PurchaseItemPayment,
+    PurchaseItemQuote, PurchaseItemTransaction, PurchaseQuoteStage, StageTiming,
     PurchaseOption, PurchasePriority, PurchaseProduct, PurchaseRequest, PurchaseSla, PurchaseStatus, PurchaseSubject,
     ReviewStatus, SupplyPlace,
 )
 from app.modules.suppliers.models import Supplier
 from app.utils.exceptions import ConflictError, InvalidInputError, NotFoundError
 from app.utils.jalali import format_jalali, tehran_today, to_tehran
+
+from app.modules.purchases import finance as FIN
+from app.modules.purchases import inquiry_report
+from app.modules.purchases import reminders
 
 IS = ItemStatus
 PS = PurchaseStatus
@@ -57,6 +63,11 @@ KINDS = {"UNIT": "واحد متقاضی", "REQUEST_TYPE": "نوع درخواست
 # ── permissions / small helpers ──────────────────────────────────────
 def _mine(actor: User) -> dict:
     return {a: S.can(actor, a) for a in ("read", "warehouse", "procure", "manager", "finance", "settings")}
+
+
+def can_delete(actor: User) -> bool:
+    """Admin, or anyone holding `procurement.purchase.delete`."""
+    return S.can_delete_requests(actor)
 
 
 def _money_visible(actor: User, item: PurchaseItem) -> bool:
@@ -159,6 +170,8 @@ def _load(request_id: int) -> PurchaseRequest:
     req = db.session.scalars(
         _stmt().where(PurchaseRequest.id == request_id).options(
             selectinload(PurchaseRequest.items).selectinload(PurchaseItem.quotes).selectinload(PurchaseItemQuote.file),
+            selectinload(PurchaseRequest.items).selectinload(PurchaseItem.quotes).selectinload(PurchaseItemQuote.stages),
+            selectinload(PurchaseRequest.items).selectinload(PurchaseItem.transactions),
             selectinload(PurchaseRequest.items).selectinload(PurchaseItem.payment),
             selectinload(PurchaseRequest.items).selectinload(PurchaseItem.receipt_file),
         )).first()
@@ -239,7 +252,7 @@ def meta(actor: User) -> dict:
         "subjects": [{"value": k, "label": v} for k, v in L.SUBJECT.items()],
         "pay_methods": [{"value": k, "label": v} for k, v in L.PAY_METHOD.items()],
         "sla": [{"priority": k, "label": L.FLOW_PRIORITY[k], "amount": a, "unit": u} for k, (a, u) in sla.items()],
-        "my_permissions": {**_mine(actor), "manage_catalog": S.can(actor, "manage_catalog")},
+        "my_permissions": {**_mine(actor), "manage_catalog": S.can(actor, "manage_catalog"), "delete": can_delete(actor)},
         "today": tehran_today().isoformat(),
         "currency": "IRR",
     }
@@ -410,16 +423,28 @@ def _check_head(body: FlowRequestIn) -> tuple[str, str, date]:
     return unit, body.requester_name, need
 
 
+def _check_request_date(body: FlowRequestIn, need: date) -> date:
+    """«تاریخ درخواست»: typed by the warehouse (the paper request may be older than its entry into the system).
+    Defaults to today; never in the future, never after the needed date, and not older than a year. It is a
+    business date only -- the SLA clock and `created_at` keep using the real registration time."""
+    d = S._date(body.request_date, "request_date", label="تاریخ درخواست") or tehran_today()
+    S._need(d <= tehran_today(), "تاریخ درخواست نمی‌تواند در آینده باشد.", "request_date")
+    S._need(d <= need, "تاریخ درخواست نمی‌تواند بعد از تاریخ نیاز باشد.", "request_date")
+    S._need((tehran_today() - d).days <= 365, "تاریخ درخواست بیش از یک سال قبل است؛ تاریخ را بررسی کنید.", "request_date")
+    return d
+
+
 def create_request(actor: User, body: FlowRequestIn, ip: str | None = None) -> PurchaseRequest:
     S.require(actor, "warehouse")
     no = S._clean_request_no(body.request_no)
     S._check_request_no_free(no, None)
     unit, name, need = _check_head(body)
+    req_date = _check_request_date(body, need)
     S._need(body.items, "حداقل یک کالا به درخواست اضافه کنید.", "items")
     values = [_item_values(d, i, None) for i, d in enumerate(body.items)]
     now = _now()
     req = PurchaseRequest(
-        request_no=no, status=PS.UNDER_REVIEW, flow_version=2, request_date=tehran_today(), submitted_at=now,
+        request_no=no, status=PS.UNDER_REVIEW, flow_version=2, request_date=req_date, submitted_at=now,
         requester_unit=unit, requester_name=name, required_date=need, current_step=1,
         review_status=ReviewStatus.PENDING_REVIEW, created_by_user_id=actor.id, updated_by_user_id=actor.id)
     db.session.add(req)
@@ -433,6 +458,16 @@ def create_request(actor: User, body: FlowRequestIn, ip: str | None = None) -> P
     _audit(actor, req, "create", {"unit": unit, "items": len(values)}, ip)
     db.session.commit()
     return _load(req.id)
+
+
+def delete_request(actor: User, request_id: int, ip: str | None = None) -> None:
+    """Soft-delete a flow request (any status). Admin or `procurement.purchase.delete` only; audited."""
+    if not can_delete(actor):
+        raise S.PermissionDeniedError("permission_denied", "Missing permission 'procurement.purchase.delete' for this action.")
+    req = _load(request_id)
+    req.deleted_at = _now()
+    _audit(actor, req, "delete", {"status": req.status.value, "flow": 2}, ip)
+    db.session.commit()
 
 
 def update_request(actor: User, request_id: int, body: FlowRequestIn, ip: str | None = None) -> PurchaseRequest:
@@ -477,6 +512,7 @@ def update_request(actor: User, request_id: int, body: FlowRequestIn, ip: str | 
                 item.item_status = IS.INQUIRY
         _apply_item(item, v)
     req.requester_unit, req.requester_name, req.required_date = unit, name, need
+    req.request_date = _check_request_date(body, need)
     req.updated_by_user_id = actor.id
     req.status_note = None
     req.status = PS.UNDER_REVIEW
@@ -526,11 +562,11 @@ def set_supply_place(actor: User, request_id: int, item_id: int, place: str, ip:
     req = _load(request_id)
     it = _item(req, item_id)
     if it.item_status in (IS.DELIVERED, IS.CANCELLED) or req.status in CLOSED_FLOW:
-        raise ConflictError("برای این کالا دیگر نمی‌توان محل تأمین را تغییر داد.")
+        raise ConflictError("برای این کالا دیگر نمی‌توان محل تامین را تغییر داد.")
     old = it.supply_place.value if it.supply_place else None
     it.supply_place = SupplyPlace(place)
     if old != place:
-        _ev(req, actor, item=it, kind="ITEM", note=f"محل تأمین: {L.SUPPLY_PLACE[place]}")
+        _ev(req, actor, item=it, kind="ITEM", note=f"محل تامین: {L.SUPPLY_PLACE[place]}")
         _audit(actor, req, "supply_place", {"item_id": it.id, "from": old, "to": place}, ip)
     db.session.commit()
     return _load(req.id)
@@ -541,7 +577,41 @@ def _editable_quotes(req: PurchaseRequest, it: PurchaseItem) -> None:
     if req.status in CLOSED_FLOW or req.status in (PS.RETURNED,):
         raise ConflictError("این درخواست در وضعیتی است که استعلام آن قابل ثبت نیست.")
     if it.item_status not in QUOTE_EDITABLE:
-        raise ConflictError("استعلام فقط در مرحلهٔ «در حال استعلام و تأمین» ثبت یا ویرایش می‌شود؛ پس از ارسال برای مدیر قفل است.")
+        raise ConflictError("استعلام فقط در مرحلهٔ «در حال استعلام و تامین» ثبت یا ویرایش می‌شود؛ پس از ارسال برای مدیر قفل است.")
+
+
+def _plan_from_body(it: PurchaseItem, body: QuoteIn):
+    """Validate the payment model + stages of a quotation. Old clients that only send `payment_method` keep
+    working: it maps to FULL_CASH / CHEQUE with no saved stages (the plan is derived from the method)."""
+    if body.payment_model is None:
+        return (PayModel.FULL_CASH if body.payment_method == "CASH" else PayModel.CHEQUE), []
+    model = PayModel(body.payment_model)
+    total = S._dec(body.unit_price) * S._dec(it.quantity)
+    stages = list(body.stages or [])
+    if model == PayModel.FULL_CASH:
+        stages = [StageIn(kind="CASH", timing="BEFORE_DELIVERY", amount=total)]
+    elif model == PayModel.CHEQUE and not stages:
+        stages = [StageIn(kind="CHEQUE", timing="BEFORE_DELIVERY", amount=total)]
+    else:
+        S._need(stages, "مراحل پرداخت را مشخص کنید.", "stages")
+    if model == PayModel.STAGED:
+        S._need(len(stages) >= 2, "در پرداخت مرحله‌ای حداقل دو مرحله تعریف کنید (مثلاً پیش‌پرداخت و تسویه).", "stages")
+    if model == PayModel.CASH_CHEQUE:
+        S._need({s.kind for s in stages} == {"CASH", "CHEQUE"}, "برای پرداخت نقدی و چکی، هم مرحلهٔ نقدی و هم مرحلهٔ چکی لازم است.", "stages")
+    if model == PayModel.CHEQUE:
+        S._need(all(s.kind == "CHEQUE" for s in stages), "در پرداخت چکی همهٔ مراحل باید چکی باشند.", "stages")
+    if model == PayModel.FULL_CASH:
+        S._need(all(s.kind == "CASH" for s in stages), "در پرداخت کامل نقدی همهٔ مراحل باید نقدی باشند.", "stages")
+    S._need(sum(S._dec(s.amount) for s in stages) == total,
+            f"جمع مبلغ مراحل ({S.num(sum(S._dec(s.amount) for s in stages)):,}) باید با مبلغ کل کالا ({S.num(total):,} ریال) برابر باشد.", "stages")
+    return model, stages
+
+
+def model_method(model: PayModel, stages, body: QuoteIn) -> PayMethod:
+    """The single legacy `payment_method` column: the first stage's kind (so old reports keep a value)."""
+    if body.payment_model is None:
+        return PayMethod(body.payment_method)
+    return PayMethod(stages[0].kind)
 
 
 def save_quote(actor: User, request_id: int, item_id: int, body: QuoteIn, ip: str | None) -> PurchaseRequest:
@@ -553,11 +623,13 @@ def save_quote(actor: User, request_id: int, item_id: int, body: QuoteIn, ip: st
     if body.supplier_id is not None:
         supplier = db.session.get(Supplier, body.supplier_id)
         S._need(supplier is not None and supplier.deleted_at is None and supplier.is_active,
-                "تأمین‌کنندهٔ انتخاب‌شده معتبر نیست.", "supplier_id")
+                "تامین‌کنندهٔ انتخاب‌شده معتبر نیست.", "supplier_id")
     supplier_name = supplier.display_name if supplier is not None else " ".join((body.supplier_name or "").split())
-    S._need(supplier_name, "نام تأمین‌کننده را وارد یا انتخاب کنید.", "supplier_name")
+    S._need(supplier_name, "نام تامین‌کننده را وارد یا انتخاب کنید.", "supplier_name")
     S._need(body.unit_price is not None and body.unit_price > 0, "قیمت پیشنهادی را (به ریال) وارد کنید.", "unit_price")
-    S._need(body.payment_method is not None, "روش پرداخت (نقدی یا چکی) را مشخص کنید.", "payment_method")
+    S._need(body.payment_model is not None or body.payment_method is not None,
+            "مدل پرداخت را مشخص کنید.", "payment_model")
+    model, stages = _plan_from_body(it, body)
     received = S._date(body.received_date, "received_date", label="تاریخ استعلام") or tehran_today()
     f = _claim_file(actor, req, body.file_id, "file_id", "پیوست استعلام")
     if body.id is not None:
@@ -571,13 +643,20 @@ def save_quote(actor: User, request_id: int, item_id: int, body: QuoteIn, ip: st
         before = None
     q.supplier_id, q.supplier_name, q.unit_price = (supplier.id if supplier else None), supplier_name, body.unit_price
     q.received_date, q.validity_days, q.delivery_days = received, body.validity_days, body.delivery_days
-    q.payment_method, q.payment_terms, q.note = PayMethod(body.payment_method), body.payment_terms, body.note
+    q.payment_method, q.payment_terms, q.note = model_method(model, stages, body), body.payment_terms, body.note
+    q.payment_model = model
+    q.stages.clear()
+    for pos, st in enumerate(stages, 1):
+        q.stages.append(PurchaseQuoteStage(position=pos, kind=PayMethod(st.kind), timing=StageTiming(st.timing),
+                                           amount=st.amount, due_date=S._date(st.due_date, "stages", label="تاریخ مرحلهٔ پرداخت"),
+                                           note=st.note))
     if f is not None:
         q.file_id = f.id
     db.session.flush()
     _ev(req, actor, item=it, kind="ITEM", note=f"{'ویرایش' if before else 'ثبت'} استعلام «{supplier_name}»")
     _audit(actor, req, "quote_update" if before else "quote_create",
            {"item_id": it.id, "supplier": supplier_name, "unit_price": S.num(body.unit_price), "before": before}, ip)
+    inquiry_report.snapshot(req, actor, "ویرایش استعلام" if before else "ثبت استعلام")
     db.session.commit()
     return _load(req.id)
 
@@ -593,6 +672,8 @@ def delete_quote(actor: User, request_id: int, item_id: int, quote_id: int, ip: 
     _ev(req, actor, item=it, kind="ITEM", note=f"حذف استعلام «{q.supplier_name}»")
     _audit(actor, req, "quote_delete", {"item_id": it.id, "supplier": q.supplier_name, "unit_price": S.num(q.unit_price)}, ip)
     it.quotes.remove(q)
+    db.session.flush()
+    inquiry_report.snapshot(req, actor, "حذف استعلام")
     db.session.commit()
     return _load(req.id)
 
@@ -606,9 +687,11 @@ def submit_to_manager(actor: User, request_id: int, item_ids: list[int], ip: str
         it = _item(req, iid)
         S._need(it.item_status == IS.INQUIRY, f"کالای «{it.name}» در مرحلهٔ استعلام نیست.", "item_ids")
         S._need(it.quotes, f"برای کالای «{it.name}» هنوز استعلامی ثبت نشده است.", "item_ids")
-        S._need(it.supply_place is not None, f"محل تأمین (محلی / غیرمحلی) کالای «{it.name}» را مشخص کنید.", "item_ids")
+        S._need(it.supply_place is not None, f"محل تامین (محلی / غیرمحلی) کالای «{it.name}» را مشخص کنید.", "item_ids")
         it.item_status = IS.AWAITING_APPROVAL
-        _ev(req, actor, item=it, kind="ITEM", from_status=IS.INQUIRY, to_status=IS.AWAITING_APPROVAL, note="ارسال برای تأیید مدیر")
+        if it.responsible_user_id is None:   # the procurement officer who prepared it follows it up until reassigned
+            it.responsible_user_id = actor.id
+        _ev(req, actor, item=it, kind="ITEM", from_status=IS.INQUIRY, to_status=IS.AWAITING_APPROVAL, note="ارسال برای تایید مدیر")
         _audit(actor, req, "item_status", {"item_id": it.id, "to": IS.AWAITING_APPROVAL.value}, ip)
     recompute(req, actor, ip)
     db.session.commit()
@@ -621,7 +704,7 @@ def manager_decide(actor: User, request_id: int, item_id: int, body: ManagerDeci
     req = _load(request_id)
     it = _item(req, item_id)
     if it.item_status != IS.AWAITING_APPROVAL:
-        raise ConflictError("این کالا در انتظار تأیید مدیر نیست.")
+        raise ConflictError("این کالا در انتظار تایید مدیر نیست.")
     who = (actor.full_name or "")[:200] or None
     if body.action == "RETURN":
         S._need(body.note and body.note.strip(), "دلیل بازگشت به تدارکات را بنویسید.", "note")
@@ -631,18 +714,25 @@ def manager_decide(actor: User, request_id: int, item_id: int, body: ManagerDeci
         _audit(actor, req, "manager_return", {"item_id": it.id, "note": body.note}, ip)
     else:
         q = next((x for x in it.quotes if x.id == body.quote_id), None)
-        S._need(q is not None, "یکی از استعلام‌های همین کالا را برای تأیید انتخاب کنید.", "quote_id")
+        S._need(q is not None, "یکی از استعلام‌های همین کالا را برای تایید انتخاب کنید.", "quote_id")
         lowest = min(S._dec(x.unit_price) for x in it.quotes)
         if S._dec(q.unit_price) > lowest:
             S._need(body.note and body.note.strip(), "گزینهٔ انتخاب‌شده ارزان‌ترین نیست؛ دلیل انتخاب را بنویسید.", "note")
         it.selected_quote_id, it.manager_note = q.id, body.note
         it.approved_at, it.approved_by_name, it.status_note = _now(), who, None
         it.item_status = IS.IN_FINANCE
+        if it.delivery_due_date is None:   # default موعد تحویل: the quotation's delivery time, else the SLA deadline
+            if q.delivery_days:
+                it.delivery_due_date = tehran_today() + timedelta(days=int(q.delivery_days))
+            else:
+                t = timing(req, it, sla_map(), _now())
+                it.delivery_due_date = to_tehran(datetime.fromisoformat(t["deadline_iso"])).date() if t else None
         _ev(req, actor, item=it, kind="ITEM", from_status=IS.AWAITING_APPROVAL, to_status=IS.IN_FINANCE,
-            note=f"تأیید مدیر: {q.supplier_name}")
+            note=f"تایید مدیر: {q.supplier_name}")
         _audit(actor, req, "manager_approve", {"item_id": it.id, "quote_id": q.id, "supplier": q.supplier_name,
                                                "unit_price": S.num(q.unit_price), "note": body.note}, ip)
     recompute(req, actor, ip)
+    inquiry_report.snapshot(req, actor, "تصمیم مدیر")
     db.session.commit()
     return _load(req.id)
 
@@ -661,6 +751,8 @@ def record_payment(actor: User, request_id: int, item_id: int, body: PaymentIn, 
     if it.payment is not None:
         raise ConflictError("پرداخت این کالا قبلاً ثبت شده و قابل بازنویسی نیست.")
     quote = _selected_quote(it)
+    S._need(not FIN.has_persisted_plan(quote) and not it.transactions,
+            "برای این کالا پرداخت مرحله‌ای تعریف شده است؛ پرداخت را از بخش تراکنش‌ها ثبت کنید.", "method")
     method = PayMethod(body.method) if body.method else (quote.payment_method if quote else None)
     S._need(method is not None, "روش پرداخت را مشخص کنید.", "method")
     expected = None if quote is None else S._dec(quote.unit_price) * S._dec(it.quantity)
@@ -696,6 +788,82 @@ def record_payment(actor: User, request_id: int, item_id: int, body: PaymentIn, 
     return _load(req.id)
 
 
+def record_transaction(actor: User, request_id: int, item_id: int, body: TransactionIn, ip: str | None) -> PurchaseRequest:
+    """Finance records ONE money movement (cash payment or a cheque) against a stage of the item's payment plan."""
+    S.require(actor, "finance")
+    req = _load(request_id)
+    it = _item(req, item_id)
+    if it.item_status not in (IS.IN_FINANCE, IS.PAID, IS.SHIPPING, IS.DELIVERED):
+        raise ConflictError("این کالا هنوز برای پرداخت به مالی ارجاع نشده است.")
+    S._need(it.payment is None, "پرداخت این کالا با روش قدیم ثبت شده و قابل تکمیل نیست.", "stage_id")
+    quote = _selected_quote(it)
+    s = FIN.summary(it)
+    S._need(quote is not None and s is not None, "برای این کالا استعلام انتخاب‌شده‌ای وجود ندارد.", "stage_id")
+    persisted = FIN.has_persisted_plan(quote)
+    if persisted:
+        S._need(body.stage_id is not None, "مرحلهٔ پرداخت را انتخاب کنید.", "stage_id")
+        stage = next((x for x in s["stages"] if x["id"] == body.stage_id), None)
+    else:
+        S._need(body.stage_id is None, "مرحلهٔ پرداخت نامعتبر است.", "stage_id")
+        stage = s["stages"][0]
+    S._need(stage is not None, "مرحلهٔ پرداخت پیدا نشد.", "stage_id")
+    S._need(not stage["done"], "این مرحله قبلاً به‌طور کامل پرداخت شده است.", "stage_id")
+    if stage["timing"] == StageTiming.AFTER_DELIVERY:
+        S._need(it.item_status == IS.DELIVERED, "مرحلهٔ «پس از تحویل» فقط بعد از تحویل کالا قابل پرداخت است.", "stage_id")
+    method = PayMethod(body.method) if body.method else stage["kind"]
+    S._need(method == stage["kind"], f"این مرحله باید به روش «{L.PAY_METHOD[stage['kind'].value]}» پرداخت شود.", "method")
+    amount = S._dec(body.amount) if body.amount is not None else stage["remaining"]
+    S._need(amount is not None and amount > 0, "مبلغ را وارد کنید.", "amount")
+    S._need(amount <= stage["remaining"], f"مبلغ بیش از مانده‌ی این مرحله ({S.num(stage['remaining']):,} ریال) است.", "amount")
+
+    tx = PurchaseItemTransaction(item_id=it.id, stage_id=stage["id"], method=method, amount=amount, note=body.note,
+                                 recorded_by_name=(actor.full_name or "")[:200] or None)
+    if method == PayMethod.CASH:
+        tx.paid_date = S._date(body.paid_date, "paid_date", label="تاریخ پرداخت")
+        S._need(tx.paid_date is not None, "تاریخ پرداخت را وارد کنید.", "paid_date")
+        S._need(body.payment_ref, "شناسه پرداخت را وارد کنید.", "payment_ref")
+        f = _claim_file(actor, req, body.receipt_file_id, "receipt_file_id", "رسید پرداخت")
+        S._need(f is not None, "تصویر یا فایل رسید پرداخت را بارگذاری کنید.", "receipt_file_id")
+        tx.payment_ref, tx.receipt_file_id = body.payment_ref, f.id
+    else:
+        f = _claim_file(actor, req, body.cheque_file_id, "cheque_file_id", "تصویر چک")
+        S._need(f is not None, "تصویر چک را بارگذاری کنید.", "cheque_file_id")
+        S._need(body.cheque_no, "شمارهٔ چک را وارد کنید.", "cheque_no")
+        issue = S._date(body.cheque_issue_date, "cheque_issue_date", label="تاریخ صدور")
+        due = S._date(body.cheque_due_date, "cheque_due_date", label="تاریخ سررسید")
+        S._need(issue is not None and due is not None, "تاریخ صدور و سررسید چک را وارد کنید.", "cheque_due_date")
+        S._need(due >= issue, "تاریخ سررسید نمی‌تواند پیش از تاریخ صدور باشد.", "cheque_due_date")
+        tx.cheque_file_id, tx.cheque_no, tx.cheque_issue_date, tx.cheque_due_date = f.id, body.cheque_no, issue, due
+        tx.cheque_bank, tx.cheque_payee = body.cheque_bank, body.cheque_payee
+        tx.cheque_status, tx.cheque_status_at = ChequeStatus.ISSUED, _now()
+    db.session.add(tx)
+    db.session.flush()
+    _ev(req, actor, item=it, kind="ITEM", note=f"ثبت پرداخت {L.PAY_METHOD[method.value]} به مبلغ {S.num(amount):,} ریال")
+    _audit(actor, req, "transaction_recorded", {"item_id": it.id, "tx_id": tx.id, "method": method.value,
+                                               "amount": S.num(amount), "stage_id": stage["id"]}, ip)
+    db.session.commit()
+    return _load(req.id)
+
+
+def set_cheque_status(actor: User, request_id: int, item_id: int, tx_id: int, body: ChequeStatusIn, ip: str | None) -> PurchaseRequest:
+    """Follow a cheque to its end (cleared / bounced / cancelled). The only change allowed on a recorded movement."""
+    S.require(actor, "finance")
+    req = _load(request_id)
+    it = _item(req, item_id)
+    tx = next((t for t in it.transactions if t.id == tx_id), None)
+    S._need(tx is not None and tx.method == PayMethod.CHEQUE, "چک پیدا نشد.", "id")
+    S._need(tx.cheque_status == ChequeStatus.ISSUED, "وضعیت این چک قبلاً نهایی شده و قابل تغییر نیست.", "status")
+    old = tx.cheque_status
+    tx.cheque_status, tx.cheque_status_at = ChequeStatus(body.status), _now()
+    if body.note:
+        tx.note = ((tx.note + " | ") if tx.note else "") + body.note[:500]
+    db.session.flush()
+    _ev(req, actor, item=it, kind="ITEM", note=f"چک {tx.cheque_no}: {L.CHEQUE_STATUS[old.value]} ← {L.CHEQUE_STATUS[body.status]}")
+    _audit(actor, req, "cheque_status", {"item_id": it.id, "tx_id": tx.id, "from": old.value, "to": body.status}, ip)
+    db.session.commit()
+    return _load(req.id)
+
+
 def finance_return(actor: User, request_id: int, body: FinanceReturnIn, ip: str | None) -> PurchaseRequest:
     """Finance hands the paid items back to procurement (they become «پرداخت‌شده»)."""
     S.require(actor, "finance")
@@ -704,10 +872,10 @@ def finance_return(actor: User, request_id: int, body: FinanceReturnIn, ip: str 
     if body.item_ids is not None:
         pool = [i for i in pool if i.id in set(body.item_ids)]
     S._need(pool, "کالایی برای ارجاع به تدارکات وجود ندارد.", "item_ids")
-    unpaid = [i.name for i in pool if i.payment is None]
+    unpaid = [i.name for i in pool if not FIN.pre_covered(i)]
     if body.item_ids is not None:
-        S._need(not unpaid, "برای این کالاها هنوز پرداخت ثبت نشده است: " + "، ".join(unpaid), "item_ids")
-    ready = [i for i in pool if i.payment is not None]
+        S._need(not unpaid, "برای این کالاها پرداخت‌های پیش از تحویل هنوز کامل ثبت نشده است: " + "، ".join(unpaid), "item_ids")
+    ready = [i for i in pool if FIN.pre_covered(i)]
     S._need(ready, "ابتدا اطلاعات پرداخت را ثبت کنید.", "item_ids")
     now = _now()
     for it in ready:
@@ -715,6 +883,74 @@ def finance_return(actor: User, request_id: int, body: FinanceReturnIn, ip: str 
         _ev(req, actor, item=it, kind="ITEM", from_status=IS.IN_FINANCE, to_status=IS.PAID, note="ارجاع به تدارکات پس از پرداخت")
         _audit(actor, req, "item_status", {"item_id": it.id, "to": IS.PAID.value}, ip)
     recompute(req, actor, ip)
+    db.session.commit()
+    return _load(req.id)
+
+
+# ── delivery follow-up (due date, responsible, follow-up notes, partial delivery) ────────────────────
+FOLLOWABLE = (IS.IN_FINANCE, IS.PAID, IS.SHIPPING)
+
+
+def set_delivery_due(actor: User, request_id: int, item_id: int, due: str | None, ip: str | None) -> PurchaseRequest:
+    S.require(actor, "procure")
+    req = _load(request_id)
+    it = _item(req, item_id)
+    S._need(it.item_status in FOLLOWABLE, "موعد تحویل فقط برای کالای تاییدشده و تحویل‌نشده قابل ثبت است.", "due_date")
+    d = S._date(due, "due_date", label="موعد تحویل")
+    S._need(d is not None, "موعد تحویل را وارد کنید.", "due_date")
+    old = it.delivery_due_date
+    if old != d:
+        it.delivery_due_date = d
+        reminders.reset_item(it.id)   # the reminder program restarts from the new date
+        _ev(req, actor, item=it, kind="ITEM", note=f"تغییر موعد تحویل: {format_jalali(old) if old else '—'} ← {format_jalali(d)}")
+        _audit(actor, req, "delivery_due_changed", {"item_id": it.id, "from": _d(old), "to": _d(d)}, ip)
+    db.session.commit()
+    return _load(req.id)
+
+
+def set_responsible(actor: User, request_id: int, item_id: int, user_id: int | None, ip: str | None) -> PurchaseRequest:
+    S.require(actor, "procure")
+    req = _load(request_id)
+    it = _item(req, item_id)
+    target = None
+    if user_id is not None:
+        target = db.session.get(User, user_id)
+        S._need(target is not None and target.is_active and target.deleted_at is None and S.can(target, "procure"),
+                "مسئول پیگیری باید کاربر فعال تدارکات باشد.", "user_id")
+    it.responsible_user_id = user_id
+    _ev(req, actor, item=it, kind="ITEM", note=f"مسئول پیگیری: {target.full_name if target else 'بدون مسئول'}")
+    _audit(actor, req, "responsible_changed", {"item_id": it.id, "user_id": user_id}, ip)
+    db.session.commit()   # the new responsible gets the current reminder stage on the next run (they have no log rows)
+    return _load(req.id)
+
+
+def record_followup(actor: User, request_id: int, item_id: int, note: str | None, ip: str | None) -> PurchaseRequest:
+    S.require(actor, "procure")
+    req = _load(request_id)
+    it = _item(req, item_id)
+    S._need(it.item_status in FOLLOWABLE, "پیگیری فقط برای کالای تاییدشده و تحویل‌نشده ثبت می‌شود.", "note")
+    it.last_followup_at, it.last_followup_note = _now(), (note or "").strip()[:500] or None
+    _ev(req, actor, item=it, kind="ITEM", note="ثبت پیگیری" + (f": {it.last_followup_note}" if it.last_followup_note else ""))
+    db.session.commit()
+    return _load(req.id)
+
+
+def record_delivery(actor: User, request_id: int, item_id: int, quantity, file_id: str | None, ip: str | None) -> PurchaseRequest:
+    """Partial delivery: quantities add up; the item becomes DELIVERED only when the whole quantity has arrived.
+    Until then it stays active and the reminder keeps running for the remaining quantity."""
+    S.require_any(actor, ("warehouse", "procure"))
+    req = _load(request_id)
+    it = _item(req, item_id)
+    S._need(it.item_status in (IS.PAID, IS.SHIPPING), "فقط کالای «پرداخت‌شده» یا «در حال حمل» تحویل می‌شود.", "quantity")
+    qty = S._dec(quantity)
+    S._need(qty is not None and qty > 0, "مقدار تحویل‌شده را وارد کنید.", "quantity")
+    total = (S._dec(it.delivered_quantity) or 0) + qty
+    S._need(total <= S._dec(it.quantity), "جمع مقدار تحویل‌شده از مقدار درخواستی بیشتر می‌شود.", "quantity")
+    it.delivered_quantity = total
+    if total >= S._dec(it.quantity):
+        return set_item_status(actor, request_id, item_id, ItemStatusIn(status="DELIVERED", file_id=file_id), ip)
+    _ev(req, actor, item=it, kind="ITEM", note=f"تحویل جزئی: {S.num(total)} از {S.num(it.quantity)} {it.unit}")
+    _audit(actor, req, "partial_delivery", {"item_id": it.id, "delivered": S.num(total)}, ip)
     db.session.commit()
     return _load(req.id)
 
@@ -734,12 +970,13 @@ def set_item_status(actor: User, request_id: int, item_id: int, body: ItemStatus
     elif target == IS.DELIVERED:
         S._need(old in (IS.PAID, IS.SHIPPING), "کالا باید ابتدا پرداخت شده باشد تا «تحویل داده‌شده» ثبت شود.", "status")
         it.delivered_at, it.delivered_by_name = _now(), (actor.full_name or "")[:200] or None
+        it.delivered_quantity = it.quantity
         if body.file_id:
             _set_receipt(actor, req, it, body.file_id)
     elif target == IS.CANCELLED:
         S._need(old in (IS.PENDING, IS.INQUIRY, IS.AWAITING_APPROVAL, IS.IN_FINANCE),
                 "کالایی که پرداخت و برگشت از مالی شده یا تحویل شده، قابل ابطال نیست.", "status")
-        S._need(it.payment is None, "برای این کالا پرداخت ثبت شده و قابل ابطال نیست.", "status")
+        S._need(not FIN.has_money(it), "برای این کالا پرداخت ثبت شده و قابل ابطال نیست.", "status")
         S._need(body.note and body.note.strip(), "دلیل ابطال را بنویسید.", "note")
         it.status_note = body.note
     it.item_status = target
@@ -783,9 +1020,42 @@ def quote_dict(it: PurchaseItem, q: PurchaseItemQuote, lowest) -> dict:
         "validity_days": q.validity_days, "delivery_days": q.delivery_days,
         "payment_method": q.payment_method.value if q.payment_method else None,
         "payment_method_label": L.PAY_METHOD.get(q.payment_method.value) if q.payment_method else None,
+        "payment_model": q.payment_model.value if q.payment_model else None,
+        "payment_model_label": L.PAY_MODEL.get(q.payment_model.value) if q.payment_model else None,
+        "stages": [{"id": s.id, "kind": s.kind.value, "kind_label": L.PAY_METHOD[s.kind.value],
+                    "timing": s.timing.value, "timing_label": L.STAGE_TIMING[s.timing.value],
+                    "amount": S.num(s.amount), "due_date": _d(s.due_date), "due_date_jalali": _j(s.due_date),
+                    "note": s.note} for s in q.stages],
         "payment_terms": q.payment_terms, "note": q.note, "file": _file(q.file),
         "is_lowest": lowest is not None and S._dec(q.unit_price) == lowest, "is_selected": q.id == it.selected_quote_id,
     }
+
+
+def tx_dict(t: PurchaseItemTransaction) -> dict:
+    return {
+        "id": t.id, "stage_id": t.stage_id, "method": t.method.value, "method_label": L.PAY_METHOD[t.method.value],
+        "amount": S.num(t.amount), "counts": FIN.counts(t),
+        "paid_date": _d(t.paid_date), "paid_date_jalali": _j(t.paid_date), "payment_ref": t.payment_ref,
+        "receipt_file": _file(t.receipt_file), "cheque_file": _file(t.cheque_file), "cheque_no": t.cheque_no,
+        "cheque_issue_date_jalali": _j(t.cheque_issue_date), "cheque_due_date": _d(t.cheque_due_date),
+        "cheque_due_date_jalali": _j(t.cheque_due_date), "cheque_bank": t.cheque_bank, "cheque_payee": t.cheque_payee,
+        "cheque_status": t.cheque_status.value if t.cheque_status else None,
+        "cheque_status_label": L.CHEQUE_STATUS.get(t.cheque_status.value) if t.cheque_status else None,
+        "cheque_status_at": _stamp(t.cheque_status_at),
+        "note": t.note, "recorded_by_name": t.recorded_by_name, "recorded_at": _stamp(t.created_at),
+    }
+
+
+def _can_pay(it: PurchaseItem) -> bool:
+    """Finance can record a movement: legacy single-payment items excepted, an open stage must exist and be due now
+    (stages due BEFORE delivery from «در مالی» on; those due AFTER delivery only once the item is delivered)."""
+    if it.payment is not None or it.item_status not in (IS.IN_FINANCE, IS.PAID, IS.SHIPPING, IS.DELIVERED):
+        return False
+    s = FIN.summary(it)
+    if s is None:
+        return False
+    delivered = it.item_status == IS.DELIVERED
+    return any(not x["done"] and (x["timing"] == StageTiming.BEFORE_DELIVERY or delivered) for x in s["stages"])
 
 
 def payment_dict(p: PurchaseItemPayment | None) -> dict | None:
@@ -824,8 +1094,12 @@ def item_dict(actor: User, req: PurchaseRequest, it: PurchaseItem, sla: dict, no
         "quotes_count": len(it.quotes),
         "approved_at": _stamp(it.approved_at), "approved_by_name": it.approved_by_name, "manager_note": it.manager_note,
         "paid_at": _stamp(it.paid_at), "shipped_at": _stamp(it.shipped_at), "delivered_at": _stamp(it.delivered_at),
+        "delivery_due_date": _d(it.delivery_due_date), "delivery_due_date_jalali": _j(it.delivery_due_date),
+        "responsible_user_id": it.responsible_user_id,
+        "delivered_quantity": S.num(it.delivered_quantity or 0), "remaining_quantity": reminders.remaining_qty(it),
+        "last_followup_at": _stamp(it.last_followup_at), "last_followup_note": it.last_followup_note,
         "delivered_by_name": it.delivered_by_name,
-        "has_payment": it.payment is not None,
+        "has_payment": FIN.has_money(it),
         "receipt": _file(it.receipt_file), "receipt_uploaded_at": _stamp(it.receipt_uploaded_at),
         "receipt_missing": it.item_status == IS.DELIVERED and it.receipt_file_id is None,
         "timing": t,
@@ -834,12 +1108,15 @@ def item_dict(actor: User, req: PurchaseRequest, it: PurchaseItem, sla: dict, no
             "edit_quotes": m["procure"] and it.item_status in QUOTE_EDITABLE and open_req,
             "submit_to_manager": m["procure"] and it.item_status == IS.INQUIRY and open_req and bool(it.quotes),
             "decide": m["manager"] and it.item_status == IS.AWAITING_APPROVAL,
-            "pay": m["finance"] and it.item_status == IS.IN_FINANCE and it.payment is None,
+            "pay": m["finance"] and _can_pay(it),
+            "cheque_status": m["finance"] and any(t.method == PayMethod.CHEQUE for t in it.transactions),
+            "follow_up": m["procure"] and it.item_status in FOLLOWABLE,
             "ship": m["procure"] and it.item_status == IS.PAID,
             "deliver": (m["procure"] or m["warehouse"]) and it.item_status in (IS.PAID, IS.SHIPPING),
+            "partial_deliver": (m["procure"] or m["warehouse"]) and it.item_status in (IS.PAID, IS.SHIPPING),
             "upload_receipt": (m["procure"] or m["warehouse"]) and it.item_status == IS.DELIVERED and it.receipt_file_id is None,
             "cancel": m["procure"] and it.item_status in (IS.PENDING, IS.INQUIRY, IS.AWAITING_APPROVAL, IS.IN_FINANCE)
-            and it.payment is None and req.status not in CLOSED_FLOW,
+            and not FIN.has_money(it) and req.status not in CLOSED_FLOW,
         },
     }
     if money:
@@ -848,6 +1125,8 @@ def item_dict(actor: User, req: PurchaseRequest, it: PurchaseItem, sla: dict, no
         out["selected_total"] = S.num(S._dec(sel.unit_price) * S._dec(it.quantity)) if sel else None
         out["payment_method"] = (sel.payment_method.value if sel and sel.payment_method else None)
         out["payment"] = payment_dict(it.payment)
+        out["fin"] = FIN.out(FIN.summary(it)) if it.item_status not in (IS.PENDING, IS.INQUIRY, IS.AWAITING_APPROVAL, IS.CANCELLED) else None
+        out["transactions"] = [tx_dict(t) for t in it.transactions]
     return out
 
 
@@ -887,6 +1166,7 @@ def request_dict(actor: User, req: PurchaseRequest, *, detail: bool = True) -> d
         "status_label": L.FLOW_STATUS.get(req.status.value, L.STATUS.get(req.status.value)), "status_note": req.status_note,
         "requester_unit": req.requester_unit, "requester_name": req.requester_name,
         "request_date": _d(req.request_date), "request_date_jalali": _j(req.request_date),
+        "registered_at": _stamp(req.created_at),   # when it really entered the system (never edited)
         "required_date": _d(req.required_date), "required_date_jalali": _j(req.required_date),
         "submitted_at": _stamp(req.submitted_at), "creator_name": req.creator_name or req.creator_display,
         "items_count": len(active), "counts": c,
@@ -898,8 +1178,9 @@ def request_dict(actor: User, req: PurchaseRequest, *, detail: bool = True) -> d
             "can_edit": m["warehouse"] and req.status == PS.RETURNED,
             "can_set_status": m["procure"] and req.status not in CLOSED_FLOW
             and not any(i.item_status in PROGRESSED for i in req.items),
-            "can_finance_return": m["finance"] and any(i.item_status == IS.IN_FINANCE and i.payment is not None for i in req.items),
+            "can_finance_return": m["finance"] and any(i.item_status == IS.IN_FINANCE and FIN.pre_covered(i) for i in req.items),
             **{k: v for k, v in m.items()},
+            "can_delete": can_delete(actor),
         },
     }
     if detail:
@@ -939,6 +1220,20 @@ def list_requests(actor: User, args, page: int, per_page: int) -> tuple[list[dic
                                          PurchaseItem.item_status == IS(args["item_status"])))
     if args.get("unit"):
         stmt = stmt.where(PurchaseRequest.requester_unit == args["unit"])
+    # drill-down filters from the management dashboard
+    if args.get("priority") in L.FLOW_PRIORITY:
+        pr = PurchasePriority(args["priority"])
+        stmt = stmt.where(exists().where(PurchaseItem.request_id == PurchaseRequest.id,
+                                         PurchaseItem.item_status.in_([IS.PENDING, IS.INQUIRY, IS.AWAITING_APPROVAL, IS.IN_FINANCE, IS.PAID, IS.SHIPPING]),
+                                         func.coalesce(PurchaseItem.priority, PurchaseRequest.priority) == pr))
+    if args.get("responsible_id"):
+        stmt = stmt.where(exists().where(PurchaseItem.request_id == PurchaseRequest.id,
+                                         PurchaseItem.responsible_user_id == int(args["responsible_id"])))
+    d1, d2 = S._date(args.get("date_from"), "date_from", label="از تاریخ"), S._date(args.get("date_to"), "date_to", label="تا تاریخ")
+    if d1:
+        stmt = stmt.where(PurchaseRequest.request_date >= d1)
+    if d2:
+        stmt = stmt.where(PurchaseRequest.request_date <= d2)
     q = (args.get("q") or "").strip()[:80]
     if q:
         like = _like(q)
@@ -1052,9 +1347,9 @@ def kpi_export(actor: User, args) -> tuple[str, list[str], list[list]]:
     S.require(actor, "export")
     _, rows = kpi_rows(actor, args)
     headers = ["شماره درخواست", "واحد متقاضی", "کالا", "اولویت", "وضعیت کالا", "تاریخ ثبت", "موعد تحویل", "تاریخ تحویل",
-               "زمان سپری‌شده (ساعت)", "زمان باقی‌مانده (ساعت)", "میزان تأخیر (ساعت)", "نتیجه"]
-    labels = {"ON_TIME": "تحویل در موعد", "LATE": "تحویل با تأخیر", "OVERDUE": "دارای تأخیر", "OPEN": "در مهلت"}
+               "زمان سپری‌شده (ساعت)", "زمان باقی‌مانده (ساعت)", "میزان تاخیر (ساعت)", "نتیجه"]
+    labels = {"ON_TIME": "تحویل در موعد", "LATE": "تحویل با تاخیر", "OVERDUE": "دارای تاخیر", "OPEN": "در مهلت"}
     body = [[r["request_no"], r["requester_unit"], r["item_name"], r["priority_label"], r["status_label"],
              r["request_date_jalali"], r["deadline"], r["delivered_at"], r["elapsed_hours"], r["remaining_hours"],
              r["delay_hours"], labels[r["state"]]] for r in rows]
-    return "گزارش زمان‌بندی تأمین", headers, body
+    return "گزارش زمان‌بندی تامین", headers, body

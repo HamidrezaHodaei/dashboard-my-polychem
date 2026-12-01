@@ -21,7 +21,7 @@ const statusMap: Record<TaskStatus, string> = {
 const labelMap: Record<TaskStatus, string> = {
   todo: 'در انتظار انجام',
   'in-progress': 'در حال انجام',
-  review: 'درخواست تأیید تکمیل',
+  review: 'درخواست تایید تکمیل',
   done: 'انجام‌شده',
 }
 

@@ -2,6 +2,10 @@
      A row opens `${base}/${id}`. `queue` = manager | finance | finance_done | open | '' (all). -->
 <template>
   <div class="space-y-4">
+    <div v-if="drillActive" class="flex flex-wrap items-center gap-2 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-sm">
+      <span>فهرست بر اساس شاخص داشبورد فیلتر شده است.</span>
+      <Button variant="outline" size="sm" class="h-9" @click="clearDrill">حذف فیلتر</Button>
+    </div>
     <div v-if="showChips" class="flex flex-wrap gap-1.5" role="group" aria-label="فیلتر وضعیت درخواست">
       <button
         v-for="c in chips"
@@ -26,18 +30,18 @@
     <div class="overflow-x-auto rounded-xl border">
       <table class="w-full min-w-[820px] text-sm">
         <thead class="bg-muted/50 text-xs text-muted-foreground">
-          <tr><th class="p-3 text-right">شماره</th><th class="p-3 text-right">واحد / درخواست‌کننده</th><th class="p-3 text-right">تاریخ ثبت / نیاز</th><th class="p-3 text-right">وضعیت درخواست</th><th class="p-3 text-right">وضعیت اقلام</th></tr>
+          <tr><th class="p-3 text-right">شماره</th><th class="p-3 text-right">واحد / درخواست‌کننده</th><th class="p-3 text-right">تاریخ ثبت / نیاز</th><th class="p-3 text-right">وضعیت درخواست</th><th class="p-3 text-right">وضعیت اقلام</th><th v-if="canDelete" class="col-actions p-3">عملیات</th></tr>
         </thead>
         <tbody>
-          <tr v-if="loading"><td colspan="5" class="p-6 text-center text-muted-foreground">در حال بارگذاری…</td></tr>
-          <tr v-else-if="!rows.length"><td colspan="5" class="p-6 text-center text-muted-foreground">درخواستی پیدا نشد.</td></tr>
+          <tr v-if="loading"><td colspan="6" class="p-6 text-center text-muted-foreground">در حال بارگذاری…</td></tr>
+          <tr v-else-if="!rows.length"><td colspan="6" class="p-6 text-center text-muted-foreground">درخواستی پیدا نشد.</td></tr>
           <tr v-for="r in rows" :key="r.id" class="cursor-pointer border-t align-top hover:bg-muted/40" @click="navigateTo(`${base}/${r.id}`)">
             <td class="p-3 font-semibold" dir="ltr"><NuxtLink :to="`${base}/${r.id}`" class="hover:underline" @click.stop>{{ r.request_no }}</NuxtLink></td>
             <td class="p-3">{{ r.requester_unit }}<div class="text-xs text-muted-foreground">{{ r.requester_name }}</div></td>
             <td class="p-3 text-xs">{{ r.request_date_jalali }}<div class="text-muted-foreground">نیاز: {{ r.required_date_jalali }}</div></td>
             <td class="p-3">
               <PurchasesFlowBadge kind="request" :value="r.status" :label="r.status_label" />
-              <div v-if="r.overdue_items" class="mt-1 text-xs text-red-600">{{ r.overdue_items }} قلم دارای تأخیر</div>
+              <div v-if="r.overdue_items" class="mt-1 text-xs text-red-600">{{ r.overdue_items }} قلم دارای تاخیر</div>
               <div v-if="r.missing_receipts" class="mt-1 text-xs text-orange-600">{{ r.missing_receipts }} قلم بدون رسید انبار</div>
             </td>
             <td class="p-3">
@@ -46,10 +50,13 @@
                   <PurchasesFlowBadge kind="item" :value="i.status" :label="i.status_label" />
                   <span class="truncate">{{ i.name }}</span>
                   <span v-if="i.receipt_missing" class="rounded bg-orange-100 px-1.5 text-[11px] text-orange-800">بدون رسید</span>
-                  <span v-if="i.overdue" class="rounded bg-red-100 px-1.5 text-[11px] text-red-700">تأخیر</span>
+                  <span v-if="i.overdue" class="rounded bg-red-100 px-1.5 text-[11px] text-red-700">تاخیر</span>
                 </li>
                 <li v-if="r.items.length > 3" class="text-xs text-muted-foreground">و {{ (r.items.length - 3).toLocaleString('fa-IR') }} قلم دیگر</li>
               </ul>
+            </td>
+            <td v-if="canDelete" class="col-actions p-3" @click.stop>
+              <RowActions :actions="[{ key: 'delete', label: 'حذف درخواست', destructive: true, onSelect: () => removeRow(r) }]" />
             </td>
           </tr>
         </tbody>
@@ -81,6 +88,15 @@ const fromUrl = (k: string) => (props.syncQuery ? String(route.query[k] ?? '') :
 const status = ref(fromUrl('status'))
 const scope = ref(fromUrl('queue')) // 'open' = «در جریان» chip (only when the page itself has no fixed queue)
 const unit = ref('')
+// drill-down from the management dashboard: ?item_status= &priority= &date_from= &date_to= &unit= &responsible_id=
+const DRILL = ['item_status', 'priority', 'responsible_id', 'date_from', 'date_to'] as const
+const drill = () => Object.fromEntries(DRILL.map(k => [k, props.syncQuery ? (String(route.query[k] ?? '') || undefined) : undefined]))
+const drillActive = computed(() => DRILL.filter(k => props.syncQuery && route.query[k]).length > 0)
+function clearDrill() {
+  const next = { ...route.query }
+  for (const k of DRILL) delete next[k]
+  router.replace({ query: next })
+}
 
 let seq = 0
 async function load() {
@@ -88,7 +104,7 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const res = await store.list({ queue: props.queue || scope.value || undefined, q: q.value || undefined, status: status.value || undefined, unit: unit.value || undefined, page: page.value, per_page: perPage })
+    const res = await store.list({ queue: props.queue || scope.value || undefined, q: q.value || undefined, status: status.value || undefined, unit: unit.value || (props.syncQuery ? String(route.query.unit ?? '') : '') || undefined, ...drill(), page: page.value, per_page: perPage })
     if (id !== seq) return
     rows.value = res.items
     total.value = res.total
@@ -97,6 +113,15 @@ async function load() {
   finally { if (id === seq) loading.value = false }
 }
 const reload = () => { page.value = 1; return load() }
+// delete: admin or `procurement.purchase.delete` (the backend decides and re-checks)
+const notify = useNotify()
+const confirm = useConfirm()
+const canDelete = computed(() => !!store.meta?.my_permissions.delete)
+async function removeRow(r: FlowRow) {
+  if (!(await confirm.confirm({ title: `حذف درخواست «${r.request_no}»؟`, description: 'درخواست و همهٔ اقلام آن از تمام بخش‌های پنل (انبار، تدارکات، مالی و گزارش‌ها) حذف می‌شود.', confirmLabel: 'حذف', tone: 'danger' }))) return
+  try { await store.remove(r.id); notify.success('درخواست حذف شد'); await load() }
+  catch (e: any) { notify.error('حذف انجام نشد', e?.message) }
+}
 const go = (p: number) => { page.value = p; return load() }
 watch(() => props.queue, reload)
 
@@ -116,6 +141,7 @@ function pickChip(v: string) {
   reload()
 }
 if (props.syncQuery) {
+  watch(() => [route.query.item_status, route.query.priority, route.query.responsible_id, route.query.date_from, route.query.date_to, route.query.unit], reload)
   watch(() => [route.query.status, route.query.queue], () => {
     const st = String(route.query.status ?? ''), qu = String(route.query.queue ?? '')
     if (st !== status.value || qu !== scope.value) { status.value = st; scope.value = qu; reload() }

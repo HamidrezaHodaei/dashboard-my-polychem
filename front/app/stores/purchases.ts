@@ -140,15 +140,7 @@ export const usePurchasesStore = defineStore('purchases', () => {
     return apiFetch<PFile>('/purchases/files', { method: 'POST', body: fd })
   }
   async function downloadFile(ref: PFile) {
-    const blob = await apiFetchBlob(`/purchases/files/${ref.id}`)
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = ref.name
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    URL.revokeObjectURL(url)
+    await viewOrDownload(ref.name, () => apiFetchBlob(`/purchases/files/${ref.id}`))
   }
 
   /** Excel of one report (or all six sheets) with the CURRENT filters. */

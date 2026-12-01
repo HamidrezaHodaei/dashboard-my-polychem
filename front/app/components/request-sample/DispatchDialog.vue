@@ -61,7 +61,7 @@
         </div>
         <label class="flex cursor-pointer items-start gap-2 text-sm sm:col-span-2">
           <input v-model="f.all_shipped" type="checkbox" class="mt-1 size-4 accent-primary">
-          <span>نمونه به واحد ارسال / حمل‌کننده تحویل شد — وضعیت «ارسال‌شده» ثبت شود.<br><span class="text-xs text-muted-foreground">اگر هنوز محموله‌های دیگری باقی است تیک را بردارید؛ درخواست «تأیید شده» می‌ماند و یادآوری ارسال ادامه می‌یابد.</span></span>
+          <span>نمونه به واحد ارسال / حمل‌کننده تحویل شد — وضعیت «ارسال‌شده» ثبت شود.<br><span class="text-xs text-muted-foreground">اگر هنوز محموله‌های دیگری باقی است تیک را بردارید؛ درخواست «تایید شده» می‌ماند و یادآوری ارسال ادامه می‌یابد.</span></span>
         </label>
       </div>
       <DialogFooter class="gap-2 sm:justify-start">

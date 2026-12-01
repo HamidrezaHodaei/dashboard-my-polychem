@@ -5,7 +5,8 @@ from app.core.auth.decorators import require_authenticated
 from app.modules.tasks import branding
 from app.modules.tasks import rules as task_rules
 from app.modules.tasks import services
-from app.modules.tasks.models import TaskStatus
+from app.extensions import db
+from app.modules.tasks.models import TaskChecklistItem, TaskStatus
 from app.modules.tasks.schemas import (
     AssignmentRuleCreate,
     ChecklistCreate,
@@ -26,8 +27,31 @@ from app.utils.responses import success_response
 bp = Blueprint("tasks", __name__, url_prefix="/api/tasks")
 
 
-def _dump(task, can_manage: bool | None = None) -> dict:
+def _checklist_counts(task_ids: list[int]) -> dict[int, tuple[int, int]]:
+    """{task_id: (items, done)} for every task that has a checklist -- one query for the whole page."""
+    if not task_ids:
+        return {}
+    rows = (
+        db.session.query(
+            TaskChecklistItem.task_id,
+            db.func.count(TaskChecklistItem.id),
+            db.func.sum(db.case((TaskChecklistItem.is_done.is_(True), 1), else_=0)),
+        )
+        .filter(TaskChecklistItem.task_id.in_(task_ids))
+        .group_by(TaskChecklistItem.task_id)
+        .all()
+    )
+    return {tid: (int(total), int(done or 0)) for tid, total, done in rows}
+
+
+def _dump(task, can_manage: bool | None = None, counts: dict[int, tuple[int, int]] | None = None) -> dict:
     data = TaskPublic.model_validate(task).model_dump(mode="json")
+    # Progress is a fact about the checklist, not a guess from the status: done items / all items.
+    # A task without a checklist has NO progress (null) -- the status is a separate concept.
+    total, done = (counts if counts is not None else _checklist_counts([task.id])).get(task.id, (0, 0))
+    data["checklist_total"] = total
+    data["checklist_done"] = done
+    data["progress"] = round(done * 100 / total) if total else None
     data["can_manage"] = (
         services.can_manage_flags(g.current_user, [task])[task.id] if can_manage is None else can_manage
     )
@@ -48,8 +72,9 @@ def list_tasks():
 
     items, total = services.list_tasks(g.current_user, page=page, per_page=per_page, status=status)
     flags = services.can_manage_flags(g.current_user, list(items))
+    counts = _checklist_counts([item.id for item in items])
     return success_response(
-        data=[_dump(item, flags[item.id]) for item in items],
+        data=[_dump(item, flags[item.id], counts) for item in items],
         meta={"page": page, "per_page": per_page, "total": total},
     )
 

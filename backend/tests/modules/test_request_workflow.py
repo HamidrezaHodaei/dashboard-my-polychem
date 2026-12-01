@@ -81,7 +81,7 @@ def test_logistics_creator_workflow(client, app):
 
     # the creator was told about each decision, in Persian
     titles = [n["title"] for n in _notifications(client, c)["items"]]
-    assert any("نیازمند ویرایش" in t for t in titles) and any("تأیید" in t for t in titles)
+    assert any("نیازمند ویرایش" in t for t in titles) and any("تایید" in t for t in titles)
 
 
 # ── suppliers ────────────────────────────────────────────────────────

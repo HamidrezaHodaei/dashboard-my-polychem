@@ -37,13 +37,13 @@
 
           <!-- workflow actions (the server decides; buttons come from my_actions) -->
           <div class="flex flex-wrap items-center gap-2">
-            <Button v-if="a.can_submit" class="gap-2" @click="doSubmit"><Icon name="lucide:send" class="size-4" /> ثبت نهایی و ارسال برای تأیید</Button>
-            <Button v-if="a.can_approve" class="gap-2" @click="openReason('approve')"><Icon name="lucide:check-circle-2" class="size-4" /> تأیید</Button>
+            <Button v-if="a.can_submit" class="gap-2" @click="doSubmit"><Icon name="lucide:send" class="size-4" /> ثبت نهایی و ارسال برای تایید</Button>
+            <Button v-if="a.can_approve" class="gap-2" @click="openReason('approve')"><Icon name="lucide:check-circle-2" class="size-4" /> تایید</Button>
             <Button v-if="a.can_reject" variant="destructive" class="gap-2" @click="openReason('reject')"><Icon name="lucide:x-circle" class="size-4" /> رد</Button>
             <Button v-if="a.can_hold" variant="outline" class="gap-2" @click="openReason('hold')"><Icon name="lucide:pause-circle" class="size-4" /> توقف موقت</Button>
             <Button v-if="a.can_resume" variant="outline" class="gap-2" @click="openReason('resume')"><Icon name="lucide:play-circle" class="size-4" /> ازسرگیری</Button>
             <Button v-if="a.can_dispatch" class="gap-2" @click="dispatchOpen = true"><Icon name="lucide:truck" class="size-4" /> ثبت اطلاعات ارسال («ارسال‌شده»)</Button>
-            <Button v-if="a.can_confirm_delivery" class="gap-2" @click="deliveryOpen = true"><Icon name="lucide:package-check" class="size-4" /> تأیید دریافت توسط مشتری</Button>
+            <Button v-if="a.can_confirm_delivery" class="gap-2" @click="deliveryOpen = true"><Icon name="lucide:package-check" class="size-4" /> تایید دریافت توسط مشتری</Button>
             <Button v-if="a.can_follow_up" variant="outline" class="gap-2" @click="openFollowUp(null)"><Icon name="lucide:phone-call" class="size-4" /> ثبت پیگیری</Button>
             <Button v-if="a.can_feedback" variant="outline" class="gap-2" @click="feedbackOpen = true"><Icon name="lucide:message-circle-heart" class="size-4" /> بازخورد نهایی</Button>
             <Button v-if="a.can_complete" variant="outline" class="gap-2" @click="openReason('complete')"><Icon name="lucide:badge-check" class="size-4" /> تکمیل درخواست</Button>
@@ -261,11 +261,11 @@
         <template v-else>
           <div class="flex flex-wrap items-center gap-3"><RequestSampleStatusBadge :status="d.feedback.status" kind="feedback" /><span class="text-sm text-muted-foreground">تاریخ: {{ d.feedback.date ? fmtDate(d.feedback.date) : '—' }}</span></div>
           <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-            <div><dt class="text-xs text-muted-foreground">مشخصات فنی</dt><dd>{{ d.feedback.technical_acceptance === null ? 'نامشخص' : d.feedback.technical_acceptance ? 'مورد تأیید' : 'مورد تأیید نیست' }}</dd></div>
+            <div><dt class="text-xs text-muted-foreground">مشخصات فنی</dt><dd>{{ d.feedback.technical_acceptance === null ? 'نامشخص' : d.feedback.technical_acceptance ? 'مورد تایید' : 'مورد تایید نیست' }}</dd></div>
             <div><dt class="text-xs text-muted-foreground">ثبت‌کنندهٔ ارزیابی</dt><dd>{{ d.feedback.evaluated_by || '—' }}</dd></div>
             <div class="sm:col-span-2"><dt class="text-xs text-muted-foreground">ارزیابی از محصول</dt><dd class="whitespace-pre-line">{{ d.feedback.product_evaluation || '—' }}</dd></div>
             <div class="sm:col-span-2"><dt class="text-xs text-muted-foreground">توضیحات مشتری</dt><dd class="whitespace-pre-line">{{ d.feedback.customer_comments || '—' }}</dd></div>
-            <div v-if="d.feedback.rejection_reason" class="sm:col-span-2"><dt class="text-xs text-muted-foreground">دلیل عدم تأیید</dt><dd class="whitespace-pre-line text-destructive">{{ d.feedback.rejection_reason }}</dd></div>
+            <div v-if="d.feedback.rejection_reason" class="sm:col-span-2"><dt class="text-xs text-muted-foreground">دلیل عدم تایید</dt><dd class="whitespace-pre-line text-destructive">{{ d.feedback.rejection_reason }}</dd></div>
             <div class="sm:col-span-2"><dt class="text-xs text-muted-foreground">پیشنهادهای اصلاح</dt><dd class="whitespace-pre-line">{{ d.feedback.improvement_suggestions || '—' }}</dd></div>
           </dl>
           <p v-if="d.conversion" class="rounded-lg border border-green-300 bg-green-50 p-3 text-sm dark:bg-green-950/30">
@@ -288,7 +288,7 @@
             <span class="flex min-w-0 items-center gap-2"><Icon name="lucide:paperclip" class="size-4 shrink-0 text-muted-foreground" /><span class="truncate" dir="auto">{{ f.name }}</span><Badge variant="secondary">{{ FILE_KIND_LABELS[f.kind] ?? f.kind }}</Badge></span>
             <span class="flex shrink-0 items-center gap-1">
               <span class="text-xs text-muted-foreground" dir="ltr">{{ Math.max(1, Math.round(f.size / 1024)) }} KB</span>
-              <Button variant="ghost" size="icon" class="size-7" title="دانلود" aria-label="دانلود" @click="store.downloadFile(f)"><Icon name="lucide:download" class="size-4" /></Button>
+              <Button variant="ghost" size="icon" class="size-7" title="مشاهده / دانلود" aria-label="مشاهده / دانلود" @click="store.downloadFile(f)"><Icon name="lucide:download" class="size-4" /></Button>
               <Button v-if="a.can_attach" variant="ghost" size="icon" class="size-7 text-destructive" title="حذف" aria-label="حذف" @click="removeFile(f.id)"><Icon name="lucide:trash-2" class="size-4" /></Button>
             </span>
           </li>
@@ -377,7 +377,7 @@ const fmtStamp = (iso: string | null) => {
 
 /* progress */
 const FLOW = [
-  { key: 'DRAFT', label: 'پیش‌نویس' }, { key: 'PENDING_APPROVAL', label: 'بررسی مدیر' }, { key: 'APPROVED', label: 'تأیید' },
+  { key: 'DRAFT', label: 'پیش‌نویس' }, { key: 'PENDING_APPROVAL', label: 'بررسی مدیر' }, { key: 'APPROVED', label: 'تایید' },
   { key: 'DISPATCHED', label: 'ارسال‌شده' }, { key: 'AWAITING_FEEDBACK', label: 'تحویل و پیگیری' }, { key: 'DONE', label: 'پایان' },
 ]
 const offFlow = computed(() => ['REJECTED', 'ON_HOLD', 'CANCELLED'].includes(d.value?.status ?? ''))
@@ -429,17 +429,17 @@ async function apply(fn: () => Promise<SampleDetail>, okMsg: string) {
   catch (e) { notify.error(requestErrorMessage(e, 'عملیات انجام نشد.')); return false }
   finally { busy.value = false }
 }
-const doSubmit = () => apply(() => store.transition(id.value, 'submit'), 'درخواست ثبت و برای تأیید ارسال شد.')
+const doSubmit = () => apply(() => store.transition(id.value, 'submit'), 'درخواست ثبت و برای تایید ارسال شد.')
 
 const reasonOpen = ref(false)
 const reasonAction = ref('')
 const REASONS: Record<string, { title: string, description?: string, label: string, required: boolean, confirm: string, tone: 'danger' | 'default', ok: string }> = {
-  approve: { title: 'تأیید درخواست', description: 'پس از تأیید، ثبت اطلاعات ارسال فعال می‌شود و یادآوری روزانهٔ ارسال برای کارشناس مسئول شروع می‌شود.', label: 'توضیحات (اختیاری)', required: false, confirm: 'تأیید درخواست', tone: 'default', ok: 'درخواست تأیید شد.' },
+  approve: { title: 'تایید درخواست', description: 'پس از تایید، ثبت اطلاعات ارسال فعال می‌شود و یادآوری روزانهٔ ارسال برای کارشناس مسئول شروع می‌شود.', label: 'توضیحات (اختیاری)', required: false, confirm: 'تایید درخواست', tone: 'default', ok: 'درخواست تایید شد.' },
   reject: { title: 'رد درخواست', description: 'دلیل رد برای ثبت‌کننده نمایش داده می‌شود.', label: 'دلیل رد', required: true, confirm: 'رد درخواست', tone: 'danger', ok: 'درخواست رد شد.' },
   hold: { title: 'توقف موقت درخواست', label: 'دلیل توقف', required: true, confirm: 'توقف', tone: 'default', ok: 'درخواست متوقف شد.' },
   resume: { title: 'ازسرگیری درخواست', description: 'درخواست دوباره به صف بررسی برمی‌گردد.', label: 'توضیحات (اختیاری)', required: false, confirm: 'ازسرگیری', tone: 'default', ok: 'درخواست ازسر گرفته شد.' },
-  complete: { title: 'تکمیل درخواست', description: 'نمونه مورد تأیید مشتری بوده است.', label: 'توضیحات (اختیاری)', required: false, confirm: 'تکمیل', tone: 'default', ok: 'درخواست تکمیل شد.' },
-  convert: { title: 'تبدیل به فروش', description: 'نمونهٔ تأییدشده به خرید یا فرصت فروش تبدیل شد.', label: 'توضیحات (مثلاً شمارهٔ سفارش)', required: false, confirm: 'ثبت تبدیل', tone: 'default', ok: 'درخواست به فروش تبدیل شد.' },
+  complete: { title: 'تکمیل درخواست', description: 'نمونه مورد تایید مشتری بوده است.', label: 'توضیحات (اختیاری)', required: false, confirm: 'تکمیل', tone: 'default', ok: 'درخواست تکمیل شد.' },
+  convert: { title: 'تبدیل به فروش', description: 'نمونهٔ تاییدشده به خرید یا فرصت فروش تبدیل شد.', label: 'توضیحات (مثلاً شمارهٔ سفارش)', required: false, confirm: 'ثبت تبدیل', tone: 'default', ok: 'درخواست به فروش تبدیل شد.' },
   cancel: { title: 'لغو درخواست', label: 'دلیل لغو', required: true, confirm: 'لغو درخواست', tone: 'danger', ok: 'درخواست لغو شد.' },
 }
 const reasonCfg = computed(() => REASONS[reasonAction.value] ?? REASONS.approve!)

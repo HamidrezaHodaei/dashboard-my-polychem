@@ -8,12 +8,12 @@
         <PurchasesField label="شمارهٔ خرید یا شمارهٔ سند" required :error="errs.doc_no"><Input v-model="form.doc_no" dir="ltr" class="text-right" autocomplete="off" /></PurchasesField>
         <PurchasesField label="تاریخ خرید" required :error="errs.purchase_date"><JalaliDateInput v-model="form.purchase_date" /></PurchasesField>
         <PurchasesField label="شرح و نام کالا یا خدمت" required :error="errs.title" class="sm:col-span-2"><Input v-model="form.title" /></PurchasesField>
-        <PurchasesField label="تأمین‌کننده" required :error="errs.supplier_id || errs.supplier_name" hint="از بانک تأمین‌کنندگان انتخاب کنید؛ برای فروشندهٔ ثبت‌نشده، نام او را بنویسید" class="relative">
+        <PurchasesField label="تامین‌کننده" required :error="errs.supplier_id || errs.supplier_name" hint="از بانک تامین‌کنندگان انتخاب کنید؛ برای فروشندهٔ ثبت‌نشده، نام او را بنویسید" class="relative">
           <Input v-model="form.supplier_name" placeholder="جستجو یا نوشتن نام…" @input="searchSup" @focus="searchSup" @blur="closeSup" />
           <ul v-if="options.length" class="absolute z-30 mt-1 max-h-48 w-full overflow-auto rounded-md border bg-background shadow">
             <li v-for="o in options" :key="o.id" class="cursor-pointer px-3 py-2 text-sm hover:bg-muted" @mousedown.prevent="pick(o)">{{ o.name }}</li>
           </ul>
-          <p v-if="form.supplier_id" class="mt-1 text-xs text-emerald-700">از بانک تأمین‌کنندگان انتخاب شد</p>
+          <p v-if="form.supplier_id" class="mt-1 text-xs text-emerald-700">از بانک تامین‌کنندگان انتخاب شد</p>
         </PurchasesField>
         <PurchasesField label="مبلغ خرید (ریال)" required :error="errs.amount"><PurchasesMoney v-model="form.amount" rial /></PurchasesField>
         <PurchasesField label="محل مصرف" required :error="errs.usage_place"><Input v-model="form.usage_place" /></PurchasesField>

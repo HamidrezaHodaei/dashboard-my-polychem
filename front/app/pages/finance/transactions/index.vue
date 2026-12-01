@@ -108,7 +108,7 @@ function exportPdf() { notify.info('خروجی PDF آماده است.') }
               <td class="num px-4 py-3 font-medium text-ink-900">{{ formatCurrency(t.amount) }}</td>
               <td class="px-4 py-3 text-ink-700/70">{{ methodLabel[t.method] }}</td>
               <td class="px-4 py-3">
-                <AppStatusBadge :label="t.status === 'confirmed' ? 'تأییدشده' : t.status === 'pending' ? 'در انتظار' : 'لغوشده'" :tone="t.status === 'confirmed' ? 'gain' : t.status === 'pending' ? 'pending' : 'debt'" />
+                <AppStatusBadge :label="t.status === 'confirmed' ? 'تاییدشده' : t.status === 'pending' ? 'در انتظار' : 'لغوشده'" :tone="t.status === 'confirmed' ? 'gain' : t.status === 'pending' ? 'pending' : 'debt'" />
               </td>
               <td class="col-actions px-4 py-3">
                 <div class="flex items-center justify-center">

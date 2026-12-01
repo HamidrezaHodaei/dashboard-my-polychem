@@ -508,3 +508,86 @@
 @media (display-mode: standalone), (display-mode: window-controls-overlay) {
   [data-slot="sidebar"], [data-slot="button"], nav { -webkit-user-select: none; user-select: none; }
 }
+
+
+/* ---------------------------------------------------------------------------------------------
+   Button look shared with the login page (LoginButton.vue): transparent body, 2px accent border and
+   a skewed accent fill that slides in from the inline-start edge on hover / keyboard focus.
+   The accent comes from --btn-accent (brand yellow for the default button, red for destructive), so
+   the brand colour is kept and a delete still never looks like a normal action.
+   --------------------------------------------------------------------------------------------- */
+@layer components {
+  .btn-sweep {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border: 2px solid var(--btn-accent);
+    background: transparent;
+    transition: color 0.4s ease, border-color 0.15s ease, opacity 0.15s ease;
+  }
+  .btn-sweep::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    bottom: 0;
+    inset-inline-start: -40px;
+    width: 0;
+    transform: skewX(45deg);
+    background-color: var(--btn-fill, var(--btn-accent));
+    transition: width 0.4s ease;
+  }
+  .btn-sweep:hover:not(:disabled):not([aria-disabled='true']),
+  .btn-sweep:focus-visible:not(:disabled):not([aria-disabled='true']) {
+    color: var(--btn-hover-fg);
+  }
+  .btn-sweep:hover:not(:disabled):not([aria-disabled='true'])::before,
+  .btn-sweep:focus-visible:not(:disabled):not([aria-disabled='true'])::before {
+    width: 160%;
+  }
+  .btn-sweep:active:not(:disabled)::before {
+    filter: brightness(0.92);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .btn-sweep, .btn-sweep::before { transition-duration: 0.01ms; }
+  }
+}
+
+
+/* ---------------------------------------------------------------------------------------------
+   Charts (every PrintableChart card): centred titles + captions, legends centred and RTL.
+   --------------------------------------------------------------------------------------------- */
+@layer components {
+  .chart-card :is(h2, h3, h4) { text-align: center; }
+  /* a title row that also holds a toggle/select: keep both, centred as a group */
+  .chart-card :is(div, header):has(> :is(h2, h3, h4)).flex { justify-content: center; flex-wrap: wrap; gap: 0.5rem 1rem; }
+  .chart-card :is(h2, h3, h4) + p,
+  .chart-card figcaption,
+  .chart-card .chart-caption,
+  .chart-card p.text-muted-foreground { text-align: center; }
+  .chart-card :is([class*='legend'], [data-legend]) { justify-content: center; flex-wrap: wrap; }
+}
+
+/* ── Three-dot / dropdown menus: content is always RTL and right-aligned ──
+   Belt and braces next to `dir="rtl"` on the DropdownMenu root (components/ui/dropdown-menu): the menus are
+   teleported to <body>, so they must carry their own direction, whatever the page around the trigger does. */
+@layer base {
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"] {
+    direction: rtl;
+    text-align: right;
+  }
+  [data-slot="dropdown-menu-content"] > *,
+  [data-slot="dropdown-menu-sub-content"] > * {
+    text-align: right;
+  }
+  [data-slot="dropdown-menu-item"],
+  [data-slot="dropdown-menu-checkbox-item"],
+  [data-slot="dropdown-menu-radio-item"],
+  [data-slot="dropdown-menu-sub-trigger"],
+  [data-slot="dropdown-menu-label"] {
+    direction: rtl;
+    justify-content: flex-start;
+    text-align: right;
+  }
+}

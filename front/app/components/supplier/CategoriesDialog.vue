@@ -4,7 +4,7 @@
     <DialogContent class="flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
       <DialogHeader class="border-b px-6 py-4 text-right">
         <DialogTitle class="text-lg font-semibold">
-          دسته‌بندی تأمین‌کنندگان
+          دسته‌بندی تامین‌کنندگان
         </DialogTitle>
         <DialogDescription>
           دسته‌بندی اصلی در فهرست «حوزه فعالیت» فرم ثبت‌نام عمومی نمایش داده می‌شود؛ هر دسته‌بندی اصلی می‌تواند چند دسته‌بندی فرعی داشته باشد.
@@ -39,7 +39,7 @@
           v-if="!store.categoryItems.length"
           class="p-6 text-center text-sm text-muted-foreground"
         >
-          هنوز دسته‌بندی‌ای وجود ندارد. اولین دسته‌بندی را از بالا اضافه کنید؛ تا آن زمان تأمین‌کنندگان نمی‌توانند دسته‌ای انتخاب کنند.
+          هنوز دسته‌بندی‌ای وجود ندارد. اولین دسته‌بندی را از بالا اضافه کنید؛ تا آن زمان تامین‌کنندگان نمی‌توانند دسته‌ای انتخاب کنند.
         </p>
 
         <ul class="divide-y">
@@ -151,7 +151,7 @@
                     {{ r.c.name }}
                   </p>
                   <p class="text-xs text-muted-foreground">
-                    {{ r.c.supplier_count }} تأمین‌کننده
+                    {{ r.c.supplier_count }} تامین‌کننده
                     <span v-if="!r.c.parent_id && r.childCount"> · {{ r.childCount }} دسته‌بندی فرعی</span>
                     <span v-if="!r.c.is_active"> · در فرم عمومی نمایش داده نمی‌شود</span>
                   </p>
@@ -178,7 +178,7 @@
 
       <DialogFooter class="border-t bg-muted/30 px-6 py-3">
         <p class="ml-auto self-center text-xs text-muted-foreground">
-          تغییر نام روی تأمین‌کنندگان فعلی نیز اعمال می‌شود. حذف، فقط این نام (و زیرمجموعه‌هایش) را از گزینه‌های قابل انتخاب برمی‌دارد.
+          تغییر نام روی تامین‌کنندگان فعلی نیز اعمال می‌شود. حذف، فقط این نام (و زیرمجموعه‌هایش) را از گزینه‌های قابل انتخاب برمی‌دارد.
         </p>
         <Button
           variant="outline"
@@ -290,7 +290,7 @@ const toggle = (c: Item) =>
 function remove(c: Item, childCount: number) {
   const parts: string[] = []
   if (childCount) parts.push(`${childCount} دسته‌بندی فرعی این مورد نیز از گزینه‌ها حذف می‌شود.`)
-  if (c.supplier_count) parts.push(`${c.supplier_count} تأمین‌کننده فعلی این دسته‌بندی را در اطلاعات خود دارند، اما دیگر به‌عنوان گزینه نمایش داده نمی‌شود.`)
+  if (c.supplier_count) parts.push(`${c.supplier_count} تامین‌کننده فعلی این دسته‌بندی را در اطلاعات خود دارند، اما دیگر به‌عنوان گزینه نمایش داده نمی‌شود.`)
   const extra = parts.length ? `\n\n${parts.join('\n')}` : ''
   if (!window.confirm(`دسته‌بندی «${c.name}» حذف شود؟${extra}`)) return
   return run(async () => {

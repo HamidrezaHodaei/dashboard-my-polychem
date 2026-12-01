@@ -22,7 +22,7 @@ const BASE_COLUMNS = [
 // Extra columns appear only when some row offers them (logistics rows add «بررسی» = approve / reject / suspend).
 const EXTRA_COLUMNS = [
   { action: 'review', label: 'بررسی' },
-  { action: 'approve', label: 'تأیید' },
+  { action: 'approve', label: 'تایید' },
   { action: 'reject', label: 'رد' },
   { action: 'dispatch', label: 'ارسال نمونه' },
   { action: 'follow_up', label: 'پیگیری' },
@@ -30,6 +30,13 @@ const EXTRA_COLUMNS = [
   { action: 'convert', label: 'تبدیل به فروش' },
   { action: 'export', label: 'خروجی Excel/Word' },
   { action: 'print', label: 'چاپ' },
+  // سطوح جریان خرید (ردیف «گزارشات خرید»): هر واحد فقط یکی از این‌ها را می‌گیرد.
+  { action: 'warehouse', label: 'انبار' },
+  { action: 'procure', label: 'بازرگانی' },
+  { action: 'manager', label: 'مدیریت' },
+  { action: 'finance', label: 'مالی' },
+  { action: 'settings', label: 'تنظیمات' },
+  { action: 'manage_catalog', label: 'مدیریت فهرست' },
 ]
 const columns = computed(() => [
   ...BASE_COLUMNS,

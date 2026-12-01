@@ -25,7 +25,6 @@
               <SelectItem v-for="p in productOptions" :key="p.id" :value="String(p.id)">{{ p.name }}</SelectItem>
             </SelectContent>
           </Select>
-          <p class="text-xs text-muted-foreground">فهرست گریدها از بانک مشتریان خوانده می‌شود.</p>
           <p v-if="errors.product_id" class="text-xs text-destructive">{{ errors.product_id }}</p>
         </div>
         <div class="space-y-1.5">

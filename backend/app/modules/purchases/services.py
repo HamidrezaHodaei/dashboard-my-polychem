@@ -56,13 +56,20 @@ def _key(action: str) -> str:
     return f"procurement.purchase.{action}"
 
 
-def require(actor: User, action: str) -> None:
-    if not has_permission(actor, _key(action), None, None):
-        raise PermissionDeniedError("permission_denied", f"Missing permission '{_key(action)}' for this action.")
+# The warehouse unit's matrix row ("Warehouse" = warehouse.stock.*) also opens the warehouse side of the
+# purchase flow: whoever may CREATE in the warehouse module can register purchase requests.
+_ALSO_ALLOWED_BY = {"warehouse": ("warehouse.stock.create",)}
 
 
 def can(actor: User, action: str) -> bool:
-    return has_permission(actor, _key(action), None, None)
+    if has_permission(actor, _key(action), None, None):
+        return True
+    return any(has_permission(actor, k, None, None) for k in _ALSO_ALLOWED_BY.get(action, ()))
+
+
+def require(actor: User, action: str) -> None:
+    if not can(actor, action):
+        raise PermissionDeniedError("permission_denied", f"Missing permission '{_key(action)}' for this action.")
 
 
 # every action that lets a person see purchase data (the item-based flow adds warehouse / procure / manager / finance)
@@ -78,12 +85,18 @@ def require_any(actor: User, actions) -> None:
         raise PermissionDeniedError("permission_denied", f"Missing one of the permissions {[_key(a) for a in actions]}.")
 
 
+def can_delete_requests(actor: User) -> bool:
+    """Admin, or anyone holding `procurement.purchase.delete`, may delete a purchase request (any status)."""
+    from app.permissions.service import is_admin
+    return is_admin(actor) or can(actor, "delete")
+
+
 def viewer_flags(actor: User, req: PurchaseRequest) -> dict:
     open_ = req.status not in CLOSED
     return {
         "can_edit": can(actor, "update") and open_ and req.review_status != ReviewStatus.REJECTED,
         "can_cancel": can(actor, "update") and open_,
-        "can_delete": can(actor, "delete") and req.status in (PurchaseStatus.DRAFT, PurchaseStatus.CANCELLED),
+        "can_delete": can_delete_requests(actor),
         "can_approve": can(actor, "approve"),
         "can_send_back": can(actor, "approve") and req.status != PurchaseStatus.DRAFT,
         "can_reopen": can(actor, "approve") and not open_,
@@ -298,7 +311,7 @@ def meta(actor: User) -> dict:
         "steps": [{"value": k, "label": v} for k, v in L.STEP.items()],
         "max_inquiries": MAX_INQUIRIES,
         "currency": "IRR",
-        "my_permissions": {a: can(actor, a) for a in ("read", "create", "update", "delete", "approve", "export", "manage_catalog")},
+        "my_permissions": {**{a: can(actor, a) for a in ("read", "create", "update", "delete", "approve", "export", "manage_catalog")}, "delete": can_delete_requests(actor)},
     }
 
 
@@ -570,15 +583,15 @@ def save_inquiries(actor: User, request_id: int, body: InquiriesIn, ip: str | No
 
     item_ids = {i.id for i in req.items}
     supplier_ids = [q.supplier_id for q in body.inquiries]
-    _need(all(supplier_ids), "تأمین‌کننده را از بانک تأمین‌کنندگان انتخاب کنید.", "inquiries")
-    _need(len(set(supplier_ids)) == len(supplier_ids), "یک تأمین‌کننده را نمی‌توان دو بار استعلام گرفت.", "inquiries")
+    _need(all(supplier_ids), "تامین‌کننده را از بانک تامین‌کنندگان انتخاب کنید.", "inquiries")
+    _need(len(set(supplier_ids)) == len(supplier_ids), "یک تامین‌کننده را نمی‌توان دو بار استعلام گرفت.", "inquiries")
     suppliers = {s.id: s for s in db.session.scalars(select(Supplier).where(Supplier.id.in_(supplier_ids), Supplier.deleted_at.is_(None)))} if supplier_ids else {}
 
     parsed = []
     for idx, q in enumerate(body.inquiries):
         f = f"inquiries.{idx}"
         sup = suppliers.get(q.supplier_id)
-        _need(sup is not None, "تأمین‌کنندهٔ انتخاب‌شده در بانک تأمین‌کنندگان پیدا نشد.", f"{f}.supplier_id")
+        _need(sup is not None, "تامین‌کنندهٔ انتخاب‌شده در بانک تامین‌کنندگان پیدا نشد.", f"{f}.supplier_id")
         received = _date(q.received_date, f"{f}.received_date", label="تاریخ دریافت استعلام")
         _need(received, "تاریخ دریافت استعلام را وارد کنید.", f"{f}.received_date")
         prices = {}
@@ -669,9 +682,9 @@ def save_selection(actor: User, request_id: int, body: SelectionIn, ip: str | No
     _need(req.inquiries_finalized_at is not None or req.status in (PurchaseStatus.PURCHASING, PurchaseStatus.AWAITING_DELIVERY, PurchaseStatus.NEEDS_REVISION),
           "ابتدا مرحلهٔ استعلام را نهایی کنید.", "inquiry_id")
     _need(req.sent_to_finance_at is None or req.status == PurchaseStatus.NEEDS_REVISION,
-          "پس از ارسال به مالی، انتخاب تأمین‌کننده قابل تغییر نیست؛ درخواست باید برای اصلاح بازگردانده شود.", "inquiry_id")
+          "پس از ارسال به مالی، انتخاب تامین‌کننده قابل تغییر نیست؛ درخواست باید برای اصلاح بازگردانده شود.", "inquiry_id")
     inq = next((q for q in req.inquiries if q.id == body.inquiry_id), None)
-    _need(inq is not None, "تأمین‌کنندهٔ برنده را از میان استعلام‌های ثبت‌شده انتخاب کنید.", "inquiry_id")
+    _need(inq is not None, "تامین‌کنندهٔ برنده را از میان استعلام‌های ثبت‌شده انتخاب کنید.", "inquiry_id")
     _need(inquiry_lines_complete(req, inq), "استعلام انتخاب‌شده برای همهٔ اقلام قیمت ندارد.", "inquiry_id")
 
     quoted = {ln.item_id: _dec(ln.unit_price) for ln in inq.lines}
@@ -680,9 +693,9 @@ def save_selection(actor: User, request_id: int, body: SelectionIn, ip: str | No
     lowest = lowest_inquiry_total(req)
     not_lowest = lowest is not None and _dec(inq.total_price) > lowest
     if body.complete:
-        _need(body.reasons, "علت انتخاب تأمین‌کننده را مشخص کنید.", "reasons")
+        _need(body.reasons, "علت انتخاب تامین‌کننده را مشخص کنید.", "reasons")
         if not_lowest:
-            _need(body.note, "تأمین‌کنندهٔ انتخابی کمترین قیمت را نداده است؛ توضیح انتخاب الزامی است.", "note")
+            _need(body.note, "تامین‌کنندهٔ انتخابی کمترین قیمت را نداده است؛ توضیح انتخاب الزامی است.", "note")
         if "OTHER" in body.reasons:
             _need(body.note, "برای «سایر موارد» توضیح بنویسید.", "note")
 
@@ -709,7 +722,7 @@ def save_selection(actor: User, request_id: int, body: SelectionIn, ip: str | No
 # ── step 6: result ───────────────────────────────────────────────────
 def save_result(actor: User, request_id: int, body: ResultIn, ip: str | None = None) -> PurchaseRequest:
     req = _editable(actor, request_id)
-    _need(req.selected_inquiry_id is not None, "ابتدا تأمین‌کنندهٔ برنده را انتخاب کنید.", "purchase_date")
+    _need(req.selected_inquiry_id is not None, "ابتدا تامین‌کنندهٔ برنده را انتخاب کنید.", "purchase_date")
     by_id = {i.id: i for i in req.items}
     lines = {ln.item_id: ln for ln in body.lines}
     _need(set(lines) <= set(by_id), "قلم کالا در این درخواست پیدا نشد.", "lines")
@@ -751,7 +764,7 @@ def send_to_finance(actor: User, request_id: int, ip: str | None = None) -> Purc
     """The selected supplier / agreed prices are final: hand the purchase to finance (ارسال به مالی)."""
     req = _editable(actor, request_id)
     _need(req.status == PurchaseStatus.PURCHASING and req.selected_inquiry_id is not None,
-          "ابتدا تأمین‌کنندهٔ برنده را انتخاب و ثبت کنید.", "status")
+          "ابتدا تامین‌کنندهٔ برنده را انتخاب و ثبت کنید.", "status")
     _need(all(i.final_unit_price is not None for i in req.items), "قیمت توافقی همهٔ اقلام باید ثبت شده باشد.", "status")
     req.sent_to_finance_at = _now()
     _set_status(req, PurchaseStatus.SENT_TO_FINANCE, actor, ip, note="ارسال به مالی")
@@ -809,10 +822,9 @@ def resubmit(actor: User, request_id: int, ip: str | None = None) -> PurchaseReq
 
 
 def delete_request(actor: User, request_id: int, ip: str | None = None) -> None:
-    require(actor, "delete")
+    if not can_delete_requests(actor):
+        raise PermissionDeniedError("permission_denied", "Missing permission 'procurement.purchase.delete' for this action.")
     req = _load(request_id)
-    if req.status not in (PurchaseStatus.DRAFT, PurchaseStatus.CANCELLED):
-        raise ConflictError("فقط پیش‌نویس یا درخواست لغوشده حذف می‌شود؛ ابتدا درخواست را لغو کنید.")
     req.deleted_at = _now()
     _audit(actor, req, "delete", {"status": req.status.value}, ip)
     db.session.commit()

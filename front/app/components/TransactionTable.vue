@@ -13,7 +13,7 @@ const statusStyle: Record<Transaction['status'], string> = {
   canceled: 'bg-debt-50 text-debt-600',
 }
 const statusLabel: Record<Transaction['status'], string> = {
-  confirmed: 'تأییدشده', pending: 'در انتظار', canceled: 'لغوشده',
+  confirmed: 'تاییدشده', pending: 'در انتظار', canceled: 'لغوشده',
 }
 </script>
 

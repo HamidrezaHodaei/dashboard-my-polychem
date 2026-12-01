@@ -285,7 +285,7 @@
                   {{ pct(data.feedback.accepted_pct) }}
                 </p>
                 <p class="text-xs text-muted-foreground">
-                  تأیید شده
+                  تایید شده
                 </p>
               </div>
               <div class="rounded-lg border bg-amber-50 p-2 dark:bg-amber-950/30">
@@ -293,7 +293,7 @@
                   {{ pct(data.feedback.conditional_pct) }}
                 </p>
                 <p class="text-xs text-muted-foreground">
-                  تأیید مشروط
+                  تایید مشروط
                 </p>
               </div>
               <div class="rounded-lg border bg-red-50 p-2 dark:bg-red-950/30">
@@ -301,7 +301,7 @@
                   {{ pct(data.feedback.rejected_pct) }}
                 </p>
                 <p class="text-xs text-muted-foreground">
-                  تأیید نشده
+                  تایید نشده
                 </p>
               </div>
             </div>
@@ -392,10 +392,10 @@
                   درخواست‌ها
                 </th>
                 <th class="px-3 py-2 text-center font-medium">
-                  تأیید شده
+                  تایید شده
                 </th>
                 <th class="px-3 py-2 text-center font-medium">
-                  نرخ تأیید
+                  نرخ تایید
                 </th>
                 <th class="px-3 py-2 text-center font-medium">
                   ارسال‌شده
@@ -481,8 +481,8 @@ const cards = computed(() => {
   const v = (n?: number) => n ?? 0
   return [
     { key: 'total', en: 'Total Requests', label: 'کل درخواست‌ها', value: v(k?.total), icon: 'lucide:flask-conical', color: '#6366f1', statuses: null as string[] | null },
-    { key: 'pending', en: 'Pending Requests', label: 'در انتظار تأیید', value: v(k?.pending), icon: 'lucide:hourglass', color: '#f59e0b', statuses: ['PENDING_APPROVAL'] },
-    { key: 'approved', en: 'Approved Requests', label: 'تأیید شده', value: v(k?.approved), icon: 'lucide:check-circle-2', color: '#10b981', statuses: ['APPROVED'] },
+    { key: 'pending', en: 'Pending Requests', label: 'در انتظار تایید', value: v(k?.pending), icon: 'lucide:hourglass', color: '#f59e0b', statuses: ['PENDING_APPROVAL'] },
+    { key: 'approved', en: 'Approved Requests', label: 'تایید شده', value: v(k?.approved), icon: 'lucide:check-circle-2', color: '#10b981', statuses: ['APPROVED'] },
     { key: 'dispatched', en: 'Samples Dispatched', label: 'نمونهٔ ارسال‌شده', value: v(k?.dispatched), icon: 'lucide:truck', color: '#0ea5e9', statuses: ['DISPATCHED', 'AWAITING_FEEDBACK', 'COMPLETED', 'CONVERTED'] },
     { key: 'rejected', en: 'Rejected Requests', label: 'رد شده', value: v(k?.rejected), icon: 'lucide:x-circle', color: '#ef4444', statuses: ['REJECTED'] },
     { key: 'awaiting', en: 'Awaiting Customer Feedback', label: 'در انتظار بازخورد', value: v(k?.awaiting_feedback), icon: 'lucide:message-circle-question', color: '#8b5cf6', statuses: ['AWAITING_FEEDBACK'] },

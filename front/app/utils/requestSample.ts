@@ -10,8 +10,8 @@ export type FollowUpMethod = 'PHONE' | 'EMAIL' | 'MEETING' | 'MESSAGE' | 'OTHER'
 export const STATUS_META: Record<SampleStatus, { label: string, en: string, cls: string, color: string }> = {
   DRAFT: { label: 'پیش‌نویس', en: 'Draft', cls: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-200', color: '#94a3b8' },
   NEW_REQUEST: { label: 'درخواست جدید', en: 'New Request', cls: 'bg-sky-100 text-sky-700 border-sky-200 dark:bg-sky-950 dark:text-sky-300', color: '#0ea5e9' },
-  PENDING_APPROVAL: { label: 'در انتظار تأیید', en: 'Pending Approval', cls: 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950 dark:text-amber-300', color: '#f59e0b' },
-  APPROVED: { label: 'تأیید شده', en: 'Approved', cls: 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300', color: '#10b981' },
+  PENDING_APPROVAL: { label: 'در انتظار تایید', en: 'Pending Approval', cls: 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950 dark:text-amber-300', color: '#f59e0b' },
+  APPROVED: { label: 'تایید شده', en: 'Approved', cls: 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300', color: '#10b981' },
   REJECTED: { label: 'رد شده', en: 'Rejected', cls: 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300', color: '#ef4444' },
   ON_HOLD: { label: 'متوقف', en: 'On Hold', cls: 'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-950 dark:text-orange-300', color: '#f97316' },
   DISPATCHED: { label: 'ارسال شده', en: 'Dispatched', cls: 'bg-indigo-100 text-indigo-700 border-indigo-200 dark:bg-indigo-950 dark:text-indigo-300', color: '#6366f1' },
@@ -29,9 +29,9 @@ export const PRIORITY_META: Record<SamplePriority, { label: string, cls: string 
   URGENT: { label: 'فوری', cls: 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300' },
 }
 export const FEEDBACK_META: Record<FeedbackStatus, { label: string, cls: string, color: string }> = {
-  ACCEPTED: { label: 'تأیید شد', cls: 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300', color: '#10b981' },
-  REJECTED: { label: 'تأیید نشد', cls: 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300', color: '#ef4444' },
-  ACCEPTED_WITH_CONDITIONS: { label: 'تأیید مشروط', cls: 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950 dark:text-amber-300', color: '#f59e0b' },
+  ACCEPTED: { label: 'تایید شد', cls: 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300', color: '#10b981' },
+  REJECTED: { label: 'تایید نشد', cls: 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300', color: '#ef4444' },
+  ACCEPTED_WITH_CONDITIONS: { label: 'تایید مشروط', cls: 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950 dark:text-amber-300', color: '#f59e0b' },
   UNDER_EVALUATION: { label: 'در حال بررسی', cls: 'bg-sky-100 text-sky-700 border-sky-200 dark:bg-sky-950 dark:text-sky-300', color: '#0ea5e9' },
   NO_RESPONSE: { label: 'بدون پاسخ', cls: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-200', color: '#94a3b8' },
 }
@@ -52,8 +52,8 @@ export const FILE_KIND_LABELS: Record<string, string> = {
 export const EVENT_META: Record<string, { label: string, icon: string }> = {
   created: { label: 'ایجاد درخواست', icon: 'lucide:file-plus' },
   updated: { label: 'ویرایش درخواست', icon: 'lucide:pencil' },
-  submitted: { label: 'ثبت نهایی و ارسال برای تأیید', icon: 'lucide:send' },
-  approved: { label: 'تأیید درخواست', icon: 'lucide:check-circle-2' },
+  submitted: { label: 'ثبت نهایی و ارسال برای تایید', icon: 'lucide:send' },
+  approved: { label: 'تایید درخواست', icon: 'lucide:check-circle-2' },
   rejected: { label: 'رد درخواست', icon: 'lucide:x-circle' },
   on_hold: { label: 'توقف موقت', icon: 'lucide:pause-circle' },
   resumed: { label: 'ازسرگیری', icon: 'lucide:play-circle' },

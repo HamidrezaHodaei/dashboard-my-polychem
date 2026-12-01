@@ -36,6 +36,7 @@ class FlowRequestIn(_Body):
     request_no: str | None = Field(default=None, max_length=30)
     requester_unit: str | None = Field(default=None, max_length=200)
     requester_name: str | None = Field(default=None, max_length=150)
+    request_date: str | None = None      # تاریخ درخواست (manual, Jalali); the system registration time is kept apart
     required_date: str | None = None
     items: list[FlowItemIn] = Field(default_factory=list, max_length=200)
 
@@ -49,6 +50,14 @@ class SupplyPlaceIn(_Body):
     supply_place: Literal["LOCAL", "NON_LOCAL"]
 
 
+class StageIn(_Body):
+    kind: Literal["CASH", "CHEQUE"]
+    timing: Literal["BEFORE_DELIVERY", "AFTER_DELIVERY"] = "BEFORE_DELIVERY"
+    amount: Decimal = Field(gt=0, max_digits=18, decimal_places=0)
+    due_date: str | None = None
+    note: str | None = Field(default=None, max_length=300)
+
+
 class QuoteIn(_Body):
     id: int | None = None
     supplier_id: int | None = None
@@ -57,7 +66,9 @@ class QuoteIn(_Body):
     received_date: str | None = None
     validity_days: int | None = Field(default=None, ge=0, le=3650)
     delivery_days: int | None = Field(default=None, ge=0, le=3650)
-    payment_method: Literal["CASH", "CHEQUE"] | None = None
+    payment_method: Literal["CASH", "CHEQUE"] | None = None     # legacy: only used when payment_model is absent
+    payment_model: Literal["FULL_CASH", "STAGED", "CHEQUE", "CASH_CHEQUE"] | None = None
+    stages: list[StageIn] | None = Field(default=None, max_length=12)
     payment_terms: str | None = Field(default=None, max_length=500)
     file_id: str | None = Field(default=None, max_length=36)
     note: str | None = Field(default=None, max_length=5000)
@@ -89,6 +100,53 @@ class PaymentIn(_Body):
     cheque_bank: str | None = Field(default=None, max_length=150)
     cheque_payee: str | None = Field(default=None, max_length=200)
     note: str | None = Field(default=None, max_length=1000)
+
+
+class TransactionIn(_Body):
+    stage_id: int | None = None                # required when the quotation has a saved payment plan
+    method: Literal["CASH", "CHEQUE"] | None = None
+    amount: Decimal | None = Field(default=None, gt=0, max_digits=18, decimal_places=0)
+    paid_date: str | None = None
+    payment_ref: str | None = Field(default=None, max_length=100)
+    receipt_file_id: str | None = Field(default=None, max_length=36)
+    cheque_file_id: str | None = Field(default=None, max_length=36)
+    cheque_no: str | None = Field(default=None, max_length=50)
+    cheque_issue_date: str | None = None
+    cheque_due_date: str | None = None
+    cheque_bank: str | None = Field(default=None, max_length=150)
+    cheque_payee: str | None = Field(default=None, max_length=200)
+    note: str | None = Field(default=None, max_length=1000)
+
+
+class ChequeStatusIn(_Body):
+    status: Literal["CLEARED", "BOUNCED", "CANCELLED"]
+    note: str | None = Field(default=None, max_length=500)
+
+
+class DeliveryDueIn(_Body):
+    due_date: str | None = None
+
+
+class ResponsibleIn(_Body):
+    user_id: int | None = None
+
+
+class FollowupIn(_Body):
+    note: str | None = Field(default=None, max_length=500)
+
+
+class DeliveryIn(_Body):
+    quantity: Decimal = Field(gt=0, max_digits=18, decimal_places=3)
+    file_id: str | None = Field(default=None, max_length=36)
+
+
+class ReminderConfigIn(_Body):
+    enabled: bool = True
+    offsets: list[int] = Field(min_length=1, max_length=12)
+    overdue_every_days: int = Field(default=1, ge=1, le=30)
+    run_hour: int = Field(default=8, ge=0, le=23)
+    extra_user_ids: list[int] = Field(default_factory=list, max_length=50)
+    notify_managers: bool = True
 
 
 class FinanceReturnIn(_Body):

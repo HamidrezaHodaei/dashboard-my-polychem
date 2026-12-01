@@ -50,7 +50,7 @@ export const NOTIFICATION_CATEGORIES = [
   { key: 'reminders', label: 'موعدها و یادآوری‌ها' },
   { key: 'purchases', label: 'درخواست‌های خرید' },
   { key: 'samples', label: 'درخواست نمونه' },
-  { key: 'reviews', label: 'بررسی و تأیید' },
+  { key: 'reviews', label: 'بررسی و تایید' },
   { key: 'mail', label: 'مکاتبات' },
   { key: 'leave', label: 'مرخصی' },
   { key: 'other', label: 'سایر' },

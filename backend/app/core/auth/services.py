@@ -447,3 +447,54 @@ def set_avatar(user: User, image: str | None, *, ip_address: str | None = None) 
     )
     db.session.commit()
     return user
+
+
+# ---------------------------------------------------------------------
+# Change OWN password
+# ---------------------------------------------------------------------
+
+
+def change_own_password(
+    user: User, current_password: str, new_password: str, *,
+    keep_refresh_token: str | None = None, ip_address: str | None = None,
+) -> None:
+    """A user changes THEIR OWN password (POST /api/auth/change-password).
+
+    The current password must be correct (409 CONFLICT whose message contains "current password",
+    which the frontend maps to a field error) and the new one must differ from it. Every other
+    device is signed out: all refresh tokens / sessions are revoked except the one used by the
+    device that made the request (`keep_refresh_token`, the raw cookie value), so the person stays
+    logged in here.
+    """
+    if not verify_password(current_password, user.password_hash):
+        _write_audit_event(
+            user_id=user.id, action="password_change_failed", ip_address=ip_address,
+            metadata={"reason": "wrong_current_password"},
+        )
+        db.session.commit()
+        raise ConflictError("The current password is incorrect.")
+    if verify_password(new_password, user.password_hash):
+        raise ConflictError("The new password must be different from the current password.")
+
+    now = datetime.now(timezone.utc)
+    user.password_hash = hash_password(new_password)
+
+    keep_hash = _hash_token(keep_refresh_token) if keep_refresh_token else None
+    active_tokens = (
+        db.session.query(RefreshToken)
+        .filter(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
+        .all()
+    )
+    for token in active_tokens:
+        if keep_hash is not None and token.token_hash == keep_hash:
+            continue
+        token.revoked_at = now
+        if token.session_id is not None:
+            session = db.session.get(UserSession, token.session_id)
+            if session is not None and session.logout_at is None:
+                session.logout_at = now
+                session.logout_reason = "password_changed"
+
+    _write_audit_event(user_id=user.id, action="password_changed", ip_address=ip_address)
+    db.session.commit()
+

@@ -209,7 +209,7 @@ const baseNav: SidebarProps['nav'] = [
         icon: 'lucide:truck',
         children: [
           {
-            title: 'تأمین‌کنندگان',
+            title: 'تامین‌کنندگان',
             link: {
               to: '/procurement/suppliers',
             },
@@ -226,6 +226,13 @@ const baseNav: SidebarProps['nav'] = [
             title: 'گزارشات خرید',
             link: {
               to: '/procurement/purchases',
+            },
+            navKey: 'purchase_reports',
+          },
+          {
+            title: 'گزارش مدیریتی خرید',
+            link: {
+              to: '/procurement/purchases/management',
             },
             navKey: 'purchase_reports',
           },

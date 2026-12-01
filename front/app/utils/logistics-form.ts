@@ -31,7 +31,7 @@ export interface LogisticsReference {
 
 export const TYPE_LABELS: Record<ApplicantType, string> = { COMPANY: 'شرکت حمل‌ونقل', DRIVER: 'راننده' }
 export const STATUS_LABELS: Record<ApplicantStatus, string> = {
-  PENDING: 'در انتظار بررسی', APPROVED: 'تأیید', REJECTED: 'رد درخواست', SUSPENDED: 'تعلیق',
+  PENDING: 'در انتظار بررسی', APPROVED: 'تایید', REJECTED: 'رد درخواست', SUSPENDED: 'تعلیق',
   NEEDS_EDIT: 'نیازمند ویرایش یا تکمیل اطلاعات',
 }
 export const labelOf = (list: Option[] | undefined, code: string | null | undefined) =>

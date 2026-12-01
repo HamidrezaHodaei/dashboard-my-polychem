@@ -25,6 +25,16 @@ export interface PushPreferences {
   categories: PushCategoryPref[]
 }
 
+export interface PushDiagnostics {
+  server: {
+    vapid_public_key: boolean, vapid_private_key: boolean, vapid_subject: boolean, vapid_subject_valid: boolean
+    pywebpush_installed: boolean, async_send: boolean, cron_token_set: boolean
+  }
+  user: { push_enabled: boolean, disabled_categories: string[], quiet_enabled: boolean, devices_active: number, devices_disabled: { label: string | null, reason: string | null }[] }
+  pending_overdue: number
+  recent: { id: number, type: string, status: string, attempts: number, http_status: number | null, error: string | null, at: string | null }[]
+}
+
 export const usePush = () => {
   const auth = useAuthStore()
   const pwa = usePwa()
@@ -178,7 +188,20 @@ export const usePush = () => {
     return { ok: r.ok, error: r.error }
   }
 
+  /** A real notification sent through the whole production path; reports the delivery outcome. */
+  async function testRealDevice(id: number) {
+    const r = await apiFetch<{ ok: boolean, stage: string, status: string | null, http_status: number | null, error: string | null }>(
+      `/push/subscriptions/${id}/test-real`, { method: 'POST' })
+    await loadDevices().catch(() => {})
+    return r
+  }
+
+  async function loadDiagnostics() {
+    return await apiFetch<PushDiagnostics>('/push/diagnostics')
+  }
+
   return {
+    testRealDevice, loadDiagnostics,
     supported, needsInstall, blocked, available, canOffer, serverEnabled, permission, enabledHere, devices, busy,
     refreshState, sync, enable, disable, removeDevice, testDevice, loadDevices,
   }

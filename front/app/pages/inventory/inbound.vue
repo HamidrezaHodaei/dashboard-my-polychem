@@ -3,7 +3,7 @@
     <div class="flex items-center justify-between">
       <div>
         <h1 class="text-lg font-semibold text-ink">ورودی انبار / رسید کالا</h1>
-        <p class="text-sm text-ink-faint">ثبت و پیگیری کالاهای دریافتی از تأمین‌کنندگان.</p>
+        <p class="text-sm text-ink-faint">ثبت و پیگیری کالاهای دریافتی از تامین‌کنندگان.</p>
       </div>
       <WmsUiButton variant="primary" @click="modalOpen = true">
         <template #icon><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M12 5v14m-7-7h14" /></svg></template>
@@ -35,7 +35,7 @@
     <WmsUiBaseModal :model-value="!!detail" title="رسید کالا" :subtitle="detail?.receiptNumber" @update:model-value="detail = null">
       <div v-if="detail" class="space-y-4 text-sm">
         <div class="grid grid-cols-2 gap-3">
-          <div><p class="text-ink-faint">تأمین‌کننده</p><p class="font-medium text-ink">{{ masterData.supplierName(detail.supplierId) }}</p></div>
+          <div><p class="text-ink-faint">تامین‌کننده</p><p class="font-medium text-ink">{{ masterData.supplierName(detail.supplierId) }}</p></div>
           <div><p class="text-ink-faint">انبار</p><p class="font-medium text-ink">{{ masterData.warehouseName(detail.warehouseId) }}</p></div>
           <div><p class="text-ink-faint">تاریخ</p><p class="text-ink">{{ formatDate(detail.date) }}</p></div>
           <div><p class="text-ink-faint">ایجادکننده</p><p class="text-ink">{{ detail.createdBy }}</p></div>
@@ -80,7 +80,7 @@ const filtered = computed(() => inboundStore.receipts.filter((r) =>
 
 const columns: TableColumn<GoodsReceipt>[] = [
   { key: 'receiptNumber', label: 'شماره رسید' },
-  { key: 'supplierId', label: 'تأمین‌کننده' },
+  { key: 'supplierId', label: 'تامین‌کننده' },
   { key: 'warehouseId', label: 'انبار' },
   { key: 'date', label: 'تاریخ' },
   { key: 'items', label: 'اقلام' },
