@@ -169,3 +169,13 @@ def set_user_permission_matrix(user_id: int):
         g.current_user, user_id, payload.cells, ip_address=request.remote_addr
     )
     return success_response(data=data)
+
+
+@bp.post("/<int:user_id>/permission-matrix/reset")
+@require_authenticated
+def reset_user_permission_matrix(user_id: int):
+    """Remove the user's direct permission overrides (final access = access of their roles)."""
+    data = services.reset_permission_matrix(
+        g.current_user, user_id, ip_address=request.remote_addr
+    )
+    return success_response(data=data)

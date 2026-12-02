@@ -603,6 +603,31 @@ class PurchaseEvent(db.Model):
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
 
 
+class PurchaseChangeRequest(db.Model):
+    """«درخواست تغییر اطلاعات» of a purchase request: the warehouse expert who registered it asks procurement to hand it
+    back for correction (same idea as the supplier change request). Kept as history so the expert sees the outcome."""
+    __tablename__ = "purchase_change_requests"
+    __table_args__ = (Index("ix_purchase_change_requests_request", "request_id", "created_at"),)
+
+    id: Mapped[int] = mapped_column(BigIntUnsigned, primary_key=True)
+    request_id: Mapped[int] = mapped_column(
+        BigIntUnsigned, ForeignKey("purchase_requests.id", ondelete="CASCADE"), nullable=False
+    )
+    status: Mapped[str] = mapped_column(String(10), nullable=False, default="PENDING", server_default="PENDING")  # PENDING|APPROVED|REJECTED
+    reason: Mapped[str] = mapped_column(String(1000), nullable=False)
+    requested_by_user_id: Mapped[int | None] = mapped_column(
+        BigIntUnsigned, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    requested_by_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    decided_by_user_id: Mapped[int | None] = mapped_column(
+        BigIntUnsigned, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    decided_by_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    decision_note: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+
+
 class PurchaseProduct(TimestampMixin, db.Model):
     """The purchase module's OWN product catalog (independent of other modules), managed by an admin.
     `code` is free text typed by the admin (letters, digits and a few separators) -- never generated or numeric."""

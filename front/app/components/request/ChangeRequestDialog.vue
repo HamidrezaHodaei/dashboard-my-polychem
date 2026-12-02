@@ -15,7 +15,7 @@
           dir="auto"
           class="text-right"
         >
-          «{{ title }}» ثبت نهایی شده و دیگر مستقیم قابل ویرایش نیست. دلیل نیاز به تغییر را برای مدیر بنویسید؛ در صورت موافقت، درخواست برای اصلاح به شما بازگردانده می‌شود.
+          «{{ title }}» ثبت نهایی شده و دیگر مستقیم قابل ویرایش نیست. دلیل نیاز به تغییر را برای {{ target }} بنویسید؛ در صورت موافقت، درخواست برای اصلاح به شما بازگردانده می‌شود.
         </DialogDescription>
       </DialogHeader>
       <div class="space-y-1.5 text-right">
@@ -46,7 +46,7 @@
           :disabled="saving"
           @click="submit"
         >
-          {{ saving ? 'در حال ارسال...' : 'ارسال برای مدیر' }}
+          {{ saving ? 'در حال ارسال...' : `ارسال برای ${target}` }}
         </Button>
       </DialogFooter>
     </DialogContent>
@@ -54,7 +54,7 @@
 </template>
 
 <script setup lang="ts">
-const props = withDefaults(defineProps<{ open: boolean, title: string, saving?: boolean }>(), { saving: false })
+const props = withDefaults(defineProps<{ open: boolean, title: string, saving?: boolean, target?: string }>(), { saving: false, target: 'مدیر' })
 const emit = defineEmits<{ 'update:open': [value: boolean], 'submit': [reason: string] }>()
 
 const reason = ref('')

@@ -80,6 +80,7 @@ __all__ = [
     "SupplierCategory",
 ]
 from app.modules.purchases.models import (  # noqa: F401,E402
+    PurchaseChangeRequest,
     PurchaseDirect,
     PurchaseEvent,
     PurchaseFile,

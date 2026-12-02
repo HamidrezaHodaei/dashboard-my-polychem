@@ -278,146 +278,35 @@
         </TabsContent>
 
         <!-- Permissions -->
-        <TabsContent
-          value="permissions"
-          class="space-y-6"
-        >
-          <Card class="overflow-hidden py-0 shadow-none">
-            <div class="flex flex-col gap-3 border-b p-5 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 class="font-semibold">
-                  مجوزهای کاربر
-                </h2>
-                <p class="mt-1 text-sm text-muted-foreground">
-                  دسترسی نهایی این کاربر در هر بخش. انتخاب‌شده یعنی مجاز و انتخاب‌نشده یعنی غیرمجاز. تغییراتی که با نقش‌های کاربر تفاوت داشته باشند، فقط به‌عنوان مجوز مستقیم همین کاربر ذخیره می‌شوند.
-                </p>
-              </div>
-              <div
-                v-if="canManagePermissions"
-                class="flex items-center gap-2"
-              >
-                <span
-                  v-if="matrix.dirty.value"
-                  class="text-xs text-amber-600"
-                >{{ matrix.changedCount.value }} تغییر ذخیره‌نشده</span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  :disabled="!matrix.dirty.value || matrix.saving.value"
-                  @click="matrix.reset()"
-                >
-                  بازنشانی
-                </Button>
-                <Button
-                  size="sm"
-                  class="gap-2"
-                  :disabled="!matrix.dirty.value || matrix.saving.value"
-                  @click="savePermissions"
-                >
-                  <Icon
-                    name="lucide:save"
-                    class="size-4"
-                  /> ذخیرهٔ مجوزها
-                </Button>
-              </div>
-            </div>
-            <div
-              v-if="isSelf"
-              class="border-b bg-amber-500/10 px-5 py-3 text-sm text-amber-700 dark:text-amber-400"
-            >
-              نمی‌توانید مجوزهای خودتان را تغییر دهید.
-            </div>
-            <div
-              v-if="matrix.loading.value"
-              class="p-8 text-center text-sm text-muted-foreground"
-            >
-              در حال بارگذاری مجوزها…
-            </div>
-            <div
-              v-else-if="matrix.error.value"
-              class="p-8 text-center text-sm text-destructive"
-            >
-              {{ matrix.error.value }}
-            </div>
-            <AccessPermissionMatrix
-              v-else
-              v-model="matrix.draft.value"
-              :modules="matrix.modules.value"
-              :meta="matrix.meta.value"
-              mode="user"
-              :disabled="!canManagePermissions || isSelf"
-            />
-            <div class="flex flex-wrap gap-x-5 gap-y-1 border-t px-5 py-3 text-xs text-muted-foreground">
-              <span><b class="text-blue-600">نقشی</b> به‌ارث‌رسیده از یک نقش</span>
-              <span><b class="text-emerald-600">مستقیم</b> اعطاشده به این کاربر</span>
-              <span><b class="text-destructive">ردشده</b> برای این کاربر رد شده است (بر نقش‌ها اولویت دارد)</span>
-            </div>
-          </Card>
-
-          <Card class="overflow-hidden py-0 shadow-none">
-            <div class="border-b p-5">
-              <h2 class="font-semibold">
-                مجوزهای نهایی
-              </h2>
-              <p class="mt-1 text-sm text-muted-foreground">
-                آنچه در حال حاضر برای این کاربر در سمت سرور اعمال می‌شود (نقش‌ها + مجوزهای مستقیم − موارد ردشده).
-              </p>
-            </div>
-            <div class="space-y-4 p-5">
-              <ul class="space-y-1 text-xs text-muted-foreground">
-                <li
-                  v-for="rule in access?.precedence || []"
-                  :key="rule"
-                >
-                  {{ rule }}
-                </li>
-              </ul>
-              <div
-                v-if="!access?.effective.length"
-                class="text-sm text-muted-foreground"
-              >
-                هیچ مجوز مؤثری وجود ندارد.
-              </div>
-              <div
-                v-else
-                class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
-              >
-                <div
-                  v-for="p in access.effective"
-                  :key="p.key"
-                  class="flex items-center justify-between gap-2 rounded-md border px-3 py-2"
-                >
-                  <span class="font-mono text-xs">{{ p.key }}</span>
-                  <div class="flex flex-wrap justify-end gap-1">
-                    <Badge
-                      v-for="(s, i) in p.scopes"
-                      :key="i"
-                      variant="outline"
-                      class="text-[10px]"
-                    >
-                      {{ permissionSourceLabel(s.source) }} · {{ scopeLabel(s.scope_type) }}{{ s.scope_id ? `:${s.scope_id}` : '' }}
-                    </Badge>
-                  </div>
-                </div>
-              </div>
-
-              <div v-if="deniedGrants.length">
-                <p class="mb-2 text-sm font-medium">
-                  مجوزهای ردشده برای این کاربر
-                </p>
-                <div class="flex flex-wrap gap-2">
-                  <Badge
-                    v-for="g in deniedGrants"
-                    :key="g.id"
-                    variant="destructive"
-                    class="font-mono text-[10px]"
-                  >
-                    {{ g.permission_key }}
-                  </Badge>
-                </div>
-              </div>
-            </div>
-          </Card>
+        <TabsContent value="permissions">
+          <div
+            v-if="matrix.loading.value"
+            class="rounded-md border p-8 text-center text-sm text-muted-foreground"
+          >
+            در حال بارگذاری دسترسی‌ها…
+          </div>
+          <div
+            v-else-if="matrix.error.value"
+            class="rounded-md border p-8 text-center text-sm text-destructive"
+          >
+            {{ matrix.error.value }}
+          </div>
+          <AccessUserAccessManager
+            v-else
+            v-model="matrix.draft.value"
+            :user-name="user.full_name"
+            :unit-name="unitName"
+            :role-names="roleNames"
+            :modules="matrix.modules.value"
+            :meta="matrix.meta.value"
+            :original="matrix.original.value"
+            :disabled="!canManagePermissions || isSelf"
+            :disabled-reason="isSelf ? 'نمی‌توانید دسترسی‌های خودتان را تغییر دهید.' : (!canManagePermissions ? 'شما فقط اجازهٔ مشاهدهٔ دسترسی‌های این کاربر را دارید.' : '')"
+            :saving="matrix.saving.value"
+            @save="savePermissions"
+            @discard="matrix.reset()"
+            @reset-to-roles="resetPermissionsToRoles"
+          />
         </TabsContent>
       </Tabs>
     </template>
@@ -581,11 +470,6 @@ import type { BackendUser } from '~/stores/auth'
 interface Role { id: number, name: string, display_name: string, is_active: boolean }
 interface UserRole { id: number, user_id: number, role_id: number, organization_id: number | null }
 interface Named { id: number, name: string, organization_id?: number }
-interface Access {
-  effective: { key: string, scopes: { scope_type: string, scope_id: number | null, source: string }[] }[]
-  direct_grants: { id: number, permission_key: string, scope_type: string, scope_id: number | null, effect: 'ALLOW' | 'DENY' }[]
-  precedence: string[]
-}
 
 const route = useRoute()
 const router = useRouter()
@@ -603,7 +487,6 @@ const userRoles = ref<UserRole[]>([])
 const allRoles = ref<Role[]>([])
 const organizations = ref<Named[]>([])
 const departments = ref<Named[]>([])
-const access = ref<Access | null>(null)
 const loading = ref(true)
 const loadError = ref('')
 const saving = ref(false)
@@ -621,20 +504,16 @@ const canManagePermissions = computed(() => canUpdate.value && auth.hasPermissio
 
 const matrix = usePermissionMatrix(`/core/users/${userId}`, 'user')
 
-function scopeLabel(scope: string) {
-  const labels: Record<string, string> = { GLOBAL: 'سراسری', ORGANIZATION: 'سازمان', DEPARTMENT: 'دپارتمان', TEAM: 'تیم', SELF: 'خود کاربر' }
-  return labels[scope] || scope
-}
-
-function permissionSourceLabel(source: string) {
-  const labels: Record<string, string> = { ROLE: 'نقش', DIRECT: 'مستقیم', DENY: 'ردشده' }
-  return labels[source] || source
-}
-
-const deniedGrants = computed(() => (access.value?.direct_grants || []).filter(g => g.effect === 'DENY'))
 const assignableRoles = computed(() =>
   allRoles.value.filter(r => r.is_active && !userRoles.value.some(ur => ur.role_id === r.id)),
 )
+
+// واحد سازمانی و نقش‌های کاربر برای خلاصهٔ بالای صفحهٔ دسترسی‌ها
+const unitName = computed(() => {
+  const dept = deptName(user.value?.department_id ?? null)
+  return dept !== '—' ? dept : orgName(user.value?.organization_id ?? null)
+})
+const roleNames = computed(() => userRoles.value.map(ur => roleName(ur.role_id)))
 
 const infoRows = computed(() => !user.value
   ? []
@@ -668,15 +547,6 @@ function formatDate(value: string | null) {
   return formatTehranDateTime(value) || 'هرگز'
 }
 
-async function loadAccess() {
-  try {
-    access.value = await apiFetch<Access>(`/core/users/${userId}/access`)
-  }
-  catch {
-    access.value = null
-  }
-}
-
 async function loadAll() {
   loading.value = true
   loadError.value = ''
@@ -701,7 +571,7 @@ async function loadAll() {
     loading.value = false
   }
   if (user.value) {
-    await Promise.all([loadAccess(), matrix.load().catch(() => {})])
+    await matrix.load().catch(() => {})
   }
 }
 
@@ -751,7 +621,7 @@ async function saveProfile() {
     showEdit.value = false
     notify.success('کاربر به‌روزرسانی شد')
     // Placement affects scope-based access, so refresh the merged view.
-    await Promise.all([loadAccess(), matrix.load().catch(() => {})])
+    await matrix.load().catch(() => {})
   }
   catch (err) {
     notify.error(err instanceof ApiError ? err.message : 'ذخیرهٔ کاربر ناموفق بود')
@@ -842,7 +712,7 @@ async function deleteUser() {
 // ---- roles
 async function afterRoleChange() {
   // Roles change the merged permissions -> refresh both views.
-  await Promise.all([loadAccess(), matrix.load().catch(() => {})])
+  await matrix.load().catch(() => {})
 }
 
 async function assignSelectedRole() {
@@ -882,11 +752,20 @@ async function revoke(roleId: number) {
 async function savePermissions() {
   try {
     await matrix.save()
-    notify.success('مجوزها ذخیره شدند')
-    await loadAccess()
+    notify.success('تغییرات دسترسی ذخیره شد')
   }
   catch (err) {
-    notify.error(err instanceof ApiError ? err.message : 'ذخیرهٔ مجوزها ناموفق بود')
+    notify.error(persianAccessError(err instanceof ApiError ? err.message : undefined, err instanceof ApiError ? err.status : undefined))
+  }
+}
+
+async function resetPermissionsToRoles() {
+  try {
+    await matrix.resetToRoles()
+    notify.success('دسترسی‌های کاربر به وضعیت نقش‌هایش بازگشت')
+  }
+  catch (err) {
+    notify.error(persianAccessError(err instanceof ApiError ? err.message : undefined, err instanceof ApiError ? err.status : undefined))
   }
 }
 

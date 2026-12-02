@@ -31,10 +31,11 @@ const EXTRA_COLUMNS = [
   { action: 'export', label: 'خروجی Excel/Word' },
   { action: 'print', label: 'چاپ' },
   // سطوح جریان خرید (ردیف «گزارشات خرید»): هر واحد فقط یکی از این‌ها را می‌گیرد.
+  // «درخواست پرداخت» (واحد مالی) ردیف جداگانهٔ خودش را دارد تا برای هر کاربر مالی مستقل فعال/غیرفعال شود.
   { action: 'warehouse', label: 'انبار' },
   { action: 'procure', label: 'بازرگانی' },
   { action: 'manager', label: 'مدیریت' },
-  { action: 'finance', label: 'مالی' },
+  { action: 'finance', label: 'درخواست پرداخت' },
   { action: 'settings', label: 'تنظیمات' },
   { action: 'manage_catalog', label: 'مدیریت فهرست' },
 ]

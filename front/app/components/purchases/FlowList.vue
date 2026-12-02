@@ -30,7 +30,7 @@
     <div class="overflow-x-auto rounded-xl border">
       <table class="w-full min-w-[820px] text-sm">
         <thead class="bg-muted/50 text-xs text-muted-foreground">
-          <tr><th class="p-3 text-right">شماره</th><th class="p-3 text-right">واحد / درخواست‌کننده</th><th class="p-3 text-right">تاریخ ثبت / نیاز</th><th class="p-3 text-right">وضعیت درخواست</th><th class="p-3 text-right">وضعیت اقلام</th><th v-if="canDelete" class="col-actions p-3">عملیات</th></tr>
+          <tr><th class="p-3 text-right">شماره</th><th class="p-3 text-right">واحد / درخواست‌کننده</th><th class="p-3 text-right">تاریخ ثبت / نیاز</th><th class="p-3 text-right">وضعیت درخواست</th><th class="p-3 text-right">وضعیت اقلام</th><th v-if="hasActions" class="col-actions p-3">عملیات</th></tr>
         </thead>
         <tbody>
           <tr v-if="loading"><td colspan="6" class="p-6 text-center text-muted-foreground">در حال بارگذاری…</td></tr>
@@ -43,6 +43,7 @@
               <PurchasesFlowBadge kind="request" :value="r.status" :label="r.status_label" />
               <div v-if="r.overdue_items" class="mt-1 text-xs text-red-600">{{ r.overdue_items }} قلم دارای تاخیر</div>
               <div v-if="r.missing_receipts" class="mt-1 text-xs text-orange-600">{{ r.missing_receipts }} قلم بدون رسید انبار</div>
+              <div v-if="r.change_pending" class="mt-1 text-xs text-amber-700">درخواست تغییر اطلاعات در انتظار بررسی</div>
             </td>
             <td class="p-3">
               <ul class="space-y-1">
@@ -55,13 +56,21 @@
                 <li v-if="r.items.length > 3" class="text-xs text-muted-foreground">و {{ (r.items.length - 3).toLocaleString('fa-IR') }} قلم دیگر</li>
               </ul>
             </td>
-            <td v-if="canDelete" class="col-actions p-3" @click.stop>
-              <RowActions :actions="[{ key: 'delete', label: 'حذف درخواست', destructive: true, onSelect: () => removeRow(r) }]" />
+            <td v-if="hasActions" class="col-actions p-3" @click.stop>
+              <RowActions
+                :actions="[
+                  { key: 'view', label: 'مشاهده جزئیات', group: 0, onSelect: () => navigateTo(`${base}/${r.id}`) },
+                  { key: 'change', label: 'درخواست تغییر اطلاعات', group: 1, show: !!r.my_actions?.can_request_change, onSelect: () => openChange(r) },
+                  { key: 'delete', label: 'حذف درخواست', show: canDelete, destructive: true, onSelect: () => removeRow(r) },
+                ]"
+              />
             </td>
           </tr>
         </tbody>
       </table>
     </div>
+    <!-- «درخواست تغییر اطلاعات»: same dialog as the suppliers page; the request goes to procurement -->
+    <RequestChangeRequestDialog v-model:open="changeOpen" :title="changing ? `درخواست ${changing.request_no}` : ''" target="تدارکات" :saving="changeSaving" @submit="submitChange" />
     <div v-if="total > perPage" class="flex items-center justify-center gap-3 text-sm">
       <Button variant="outline" size="sm" :disabled="page <= 1" @click="go(page - 1)">قبلی</Button>
       <span>{{ page }} / {{ Math.ceil(total / perPage) }}</span>
@@ -121,6 +130,24 @@ async function removeRow(r: FlowRow) {
   if (!(await confirm.confirm({ title: `حذف درخواست «${r.request_no}»؟`, description: 'درخواست و همهٔ اقلام آن از تمام بخش‌های پنل (انبار، تدارکات، مالی و گزارش‌ها) حذف می‌شود.', confirmLabel: 'حذف', tone: 'danger' }))) return
   try { await store.remove(r.id); notify.success('درخواست حذف شد'); await load() }
   catch (e: any) { notify.error('حذف انجام نشد', e?.message) }
+}
+// the «عملیات» column exists for whoever can delete, or can ask for a change (the warehouse expert)
+const hasActions = computed(() => canDelete.value || !!store.meta?.my_permissions.warehouse)
+const changeOpen = ref(false)
+const changeSaving = ref(false)
+const changing = ref<FlowRow | null>(null)
+function openChange(r: FlowRow) { changing.value = r; changeOpen.value = true }
+async function submitChange(reason: string) {
+  if (!changing.value) return
+  changeSaving.value = true
+  try {
+    await store.requestChange(changing.value.id, reason)
+    notify.success('درخواست تغییر اطلاعات برای تدارکات ارسال شد')
+    changeOpen.value = false
+    await load()
+  }
+  catch (e: any) { notify.error('ثبت درخواست تغییر انجام نشد', e?.message) }
+  finally { changeSaving.value = false }
 }
 const go = (p: number) => { page.value = p; return load() }
 watch(() => props.queue, reload)

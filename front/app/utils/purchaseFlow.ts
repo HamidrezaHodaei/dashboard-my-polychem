@@ -186,6 +186,19 @@ export interface FlowEvent {
   user_name: string | null
   at: string | null
 }
+/** «درخواست تغییر اطلاعات» of a purchase request and its outcome (visible to the warehouse expert who asked). */
+export interface FlowChangeRequest {
+  id: number
+  status: 'PENDING' | 'APPROVED' | 'REJECTED'
+  status_label: string
+  reason: string
+  requested_by_name: string | null
+  requested_at: string | null
+  decided_by_name: string | null
+  decided_at: string | null
+  decision_note: string | null
+}
+
 export interface FlowRequest {
   id: number
   request_no: string
@@ -210,6 +223,8 @@ export interface FlowRequest {
   overdue_items: number
   items: FlowItem[]
   events?: FlowEvent[]
+  change_pending?: FlowChangeRequest | null
+  change_requests?: FlowChangeRequest[]
   my_actions: Record<string, boolean>
 }
 

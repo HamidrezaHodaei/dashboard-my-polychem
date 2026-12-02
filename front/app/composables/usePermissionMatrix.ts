@@ -37,7 +37,9 @@ export function usePermissionMatrix(basePath: string, mode: 'role' | 'user') {
     }
     catch (err) {
       modules.value = []
-      error.value = err instanceof ApiError ? err.message : 'Failed to load permissions.'
+      error.value = err instanceof ApiError
+        ? (err.status === 403 ? 'اجازهٔ دیدن دسترسی‌های این کاربر را ندارید.' : 'دریافت دسترسی‌ها انجام نشد. لطفاً صفحه را تازه کنید.')
+        : 'دریافت دسترسی‌ها انجام نشد. لطفاً صفحه را تازه کنید.'
     }
     finally {
       loading.value = false
@@ -70,9 +72,20 @@ export function usePermissionMatrix(basePath: string, mode: 'role' | 'user') {
     }
   }
 
+  /** حذف مجوزهای مستقیم این کاربر در سرور تا دسترسی او دقیقاً برابر نقش‌هایش شود (فقط حالت کاربر). */
+  async function resetToRoles() {
+    saving.value = true
+    try {
+      apply(await apiFetch<MatrixResponse>(`${basePath}/permission-matrix/reset`, { method: 'POST' }))
+    }
+    finally {
+      saving.value = false
+    }
+  }
+
   function reset() {
     draft.value = JSON.parse(JSON.stringify(original.value))
   }
 
-  return { modules, meta, precedence, draft, loading, saving, error, dirty, changedCount, load, save, reset }
+  return { modules, meta, precedence, draft, original, loading, saving, error, dirty, changedCount, load, save, reset, resetToRoles }
 }

@@ -21,6 +21,8 @@
       <div class="flex flex-wrap gap-2">
         <Button v-if="request.my_actions.can_edit" size="sm" class="gap-2" @click="emit('edit')"><Icon name="lucide:pencil" class="size-4" />اصلاح و ارسال مجدد</Button>
         <Button v-if="request.my_actions.can_finance_return" size="sm" class="gap-2" :disabled="busy" @click="run(() => store.financeReturn(request.id), 'درخواست به تدارکات ارجاع شد')"><Icon name="lucide:undo-2" class="size-4" />ارجاع به تدارکات</Button>
+        <Button v-if="request.my_actions.can_request_change" variant="outline" size="sm" :disabled="busy" @click="changeOpen = true">درخواست تغییر اطلاعات</Button>
+        <Button v-if="request.my_actions.can_decide_change" size="sm" :disabled="busy" @click="openDecide">بررسی درخواست تغییر</Button>
         <Button v-if="request.my_actions.can_delete" variant="outline" size="sm" class="text-destructive" :disabled="busy" @click="removeRequest">حذف درخواست</Button>
         <Button v-if="readyToSend.length" size="sm" class="gap-2" :disabled="busy" @click="run(() => store.submitToManager(request.id, readyToSend.map(i => i.id)), 'اقلام برای مدیر ارسال شد')"><Icon name="lucide:send" class="size-4" />ارسال {{ readyToSend.length }} قلم آماده برای مدیر</Button>
       </div>
@@ -28,6 +30,21 @@
 
     <p v-if="request.status_note && ['RETURNED', 'VOID'].includes(request.status)" class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><b>{{ request.status === 'VOID' ? 'علت ابطال:' : 'موارد اصلاحی:' }}</b> {{ request.status_note }}</p>
     <p v-if="error" class="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{{ error }}</p>
+
+    <!-- «درخواست تغییر اطلاعات»: what was asked, its status and procurement's answer -->
+    <section v-if="request.change_requests?.length" class="space-y-2 rounded-xl border p-4 text-right" dir="rtl">
+      <h2 class="text-base font-semibold">درخواست‌های تغییر اطلاعات</h2>
+      <ul class="space-y-2 text-sm">
+        <li v-for="c in request.change_requests" :key="c.id" class="rounded-lg border p-3" :class="c.status === 'PENDING' ? 'border-amber-400/60 bg-amber-50' : c.status === 'REJECTED' ? 'border-destructive/30 bg-destructive/5' : 'border-emerald-400/50 bg-emerald-50'">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <b>{{ c.status_label }}</b>
+            <span class="text-xs text-muted-foreground">{{ c.requested_by_name }} · {{ c.requested_at }}</span>
+          </div>
+          <p dir="auto" class="mt-1 whitespace-pre-wrap"><span class="text-muted-foreground">توضیحات تغییر:</span> {{ c.reason }}</p>
+          <p v-if="c.status !== 'PENDING'" dir="auto" class="mt-1 whitespace-pre-wrap"><span class="text-muted-foreground">نتیجهٔ بررسی{{ c.decided_by_name ? ` (${c.decided_by_name})` : '' }}:</span> {{ c.decision_note || '—' }}</p>
+        </li>
+      </ul>
+    </section>
 
     <!-- official inquiry report: the manager reads it here, no download needed -->
     <PurchasesInquiryReport
@@ -228,6 +245,31 @@
       </ol>
     </section>
 
+    <RequestChangeRequestDialog v-model:open="changeOpen" :title="`درخواست ${request.request_no}`" target="تدارکات" :saving="busy" @submit="submitChange" />
+    <Dialog v-model:open="decideOpen">
+      <DialogContent dir="rtl" class="text-right sm:max-w-md">
+        <DialogHeader class="text-right">
+          <DialogTitle class="text-right">بررسی درخواست تغییر اطلاعات</DialogTitle>
+          <DialogDescription class="text-right">
+            با تایید، درخواست برای اصلاح به ثبت‌کننده بازگردانده می‌شود («استرداد جهت اصلاح»)؛ با رد، دلیل برای او نمایش داده می‌شود.
+          </DialogDescription>
+        </DialogHeader>
+        <p v-if="error" class="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{{ error }}</p>
+        <p v-if="request.change_pending" dir="auto" class="rounded-md border bg-muted/40 p-3 text-sm whitespace-pre-wrap">{{ request.change_pending.reason }}</p>
+        <div class="space-y-1.5">
+          <Label class="block font-semibold">توضیح (برای رد الزامی است)</Label>
+          <Textarea v-model="decideNote" dir="auto" rows="3" class="text-right" />
+        </div>
+        <DialogFooter class="flex-row justify-between gap-2 sm:justify-between">
+          <Button variant="ghost" :disabled="busy" @click="decideOpen = false">انصراف</Button>
+          <div class="flex gap-2">
+            <Button variant="outline" class="text-destructive" :disabled="busy || decideNote.trim().length < 3" @click="decide('REJECT')">رد درخواست</Button>
+            <Button :disabled="busy" @click="decide('APPROVE')">تایید و بازگرداندن برای اصلاح</Button>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
     <!-- one dialog for every small form -->
     <Dialog :open="!!dlg" @update:open="v => { if (!v) dlg = null }">
       <DialogContent v-if="dlg" dir="rtl" class="max-h-[90vh] overflow-y-auto">
@@ -361,6 +403,17 @@ async function removeRequest() {
   try { await store.remove(props.request.id); notify.success('درخواست حذف شد'); emit('deleted') }
   catch (e: any) { error.value = e?.message || 'حذف انجام نشد.' }
   finally { busy.value = false }
+}
+// «درخواست تغییر اطلاعات»
+const changeOpen = ref(false)
+async function submitChange(reason: string) {
+  if (await run(() => store.requestChange(props.request.id, reason), 'درخواست تغییر اطلاعات برای تدارکات ارسال شد')) changeOpen.value = false
+}
+const decideOpen = ref(false)
+const decideNote = ref('')
+function openDecide() { decideNote.value = ''; error.value = ''; decideOpen.value = true }
+async function decide(action: 'APPROVE' | 'REJECT') {
+  if (await run(() => store.decideChange(props.request.id, action, decideNote.value.trim()), action === 'APPROVE' ? 'درخواست برای اصلاح بازگردانده شد' : 'درخواست تغییر رد شد')) decideOpen.value = false
 }
 async function run(fn: () => Promise<FlowRequest>, ok: string): Promise<boolean> {
   busy.value = true

@@ -9,6 +9,8 @@ Every handler only parses the body; permissions and rules are in flow.py.
     POST   /requests                              register (warehouse)
     GET    /requests/<id>      PUT /requests/<id>                           detail / edit after «استرداد جهت اصلاح»
     POST   /requests/<id>/status                  {status, note}  procurement
+    POST   /requests/<id>/change-request          {reason}  the warehouse expert who registered it
+    POST   /requests/<id>/change-request/decision {action: APPROVE|REJECT, note}  procurement
     PUT    /requests/<id>/items/<item>/supply-place        {supply_place}
     POST   /requests/<id>/items/<item>/quotes     PUT|DELETE .../quotes/<quote>
     POST   /requests/<id>/submit-to-manager       {item_ids}
@@ -27,10 +29,11 @@ from app.extensions import db
 from app.modules.purchases import flow
 from app.modules.purchases import services as S
 from app.modules.purchases.flow_schemas import (
-    ChequeStatusIn, FinanceReturnIn, FlowRequestIn, ItemStatusIn, ManagerDecisionIn, OptionIn, PaymentIn, QuoteIn, ReceiptIn,
+    ChangeDecisionIn, ChequeStatusIn, FinanceReturnIn, FlowRequestIn, ItemStatusIn, ManagerDecisionIn, OptionIn, PaymentIn, QuoteIn, ReceiptIn,
     TransactionIn, DeliveryDueIn, DeliveryIn, FollowupIn, ReminderConfigIn, ResponsibleIn,
     SlaIn, StatusIn, SubmitItemsIn, SupplyPlaceIn,
 )
+from app.core.request_schemas import ChangeRequestIn
 from app.utils.pagination import parse_pagination
 from app.utils.responses import success_response
 
@@ -319,3 +322,16 @@ def kpi_export():
     from app.modules.purchases.routes import _workbook
     title, headers, rows = flow.kpi_export(g.current_user, request.args)
     return _workbook([(title, headers, rows)], "purchase-timing-kpi.xlsx")
+
+
+@bp.post("/requests/<int:request_id>/change-request")
+@require_authenticated
+def change_request(request_id: int):
+    body = ChangeRequestIn.model_validate(_json())
+    return _ok(flow.request_change(g.current_user, request_id, body.reason, request.remote_addr))
+
+
+@bp.post("/requests/<int:request_id>/change-request/decision")
+@require_authenticated
+def change_request_decision(request_id: int):
+    return _ok(flow.decide_change(g.current_user, request_id, ChangeDecisionIn.model_validate(_json()), request.remote_addr))

@@ -42,6 +42,9 @@ export const usePurchaseFlowStore = defineStore('purchaseFlow', () => {
   const financeReturn = (id: number, item_ids?: number[]) => post(id, 'finance-return', item_ids ? { item_ids } : {})
   const itemStatus = (id: number, item: number, body: Record<string, unknown>) => post(id, `items/${item}/status`, body)
   const receipt = (id: number, item: number, file_id: string) => post(id, `items/${item}/receipt`, { file_id })
+  // «درخواست تغییر اطلاعات»: the expert asks, procurement approves (request is handed back for correction) or rejects
+  const requestChange = (id: number, reason: string) => post(id, 'change-request', { reason })
+  const decideChange = (id: number, action: 'APPROVE' | 'REJECT', note?: string) => post(id, 'change-request/decision', { action, note: note || null })
 
   // delivery follow-up + reminders
   const put = (id: number, path: string, body: Record<string, unknown>) => apiFetch<FlowRequest>(`${B}/requests/${id}/${path}`, { method: 'PUT', body })
@@ -62,5 +65,5 @@ export const usePurchaseFlowStore = defineStore('purchaseFlow', () => {
   const deleteOption = (id: number) => apiFetch(`${B}/options/${id}`, { method: 'DELETE' })
   const saveSla = (rows: { priority: string, amount: number, unit: string }[]) => apiFetch(`${B}/sla`, { method: 'PUT', body: { rows } })
 
-  return { meta, loadMeta, list, fetchOne, create, update, remove, setStatus, setSupplyPlace, saveQuote, deleteQuote, submitToManager, decide, pay, transact, setDeliveryDue, setResponsible, followup, deliver, reminders, reminderConfig, saveReminderConfig, chequeStatus, financeReturn, itemStatus, receipt, kpi, exportKpi, options, saveOption, deleteOption, saveSla }
+  return { meta, loadMeta, list, fetchOne, create, update, remove, setStatus, setSupplyPlace, saveQuote, deleteQuote, submitToManager, decide, pay, transact, setDeliveryDue, setResponsible, followup, deliver, reminders, reminderConfig, saveReminderConfig, chequeStatus, financeReturn, itemStatus, receipt, requestChange, decideChange, kpi, exportKpi, options, saveOption, deleteOption, saveSla }
 })

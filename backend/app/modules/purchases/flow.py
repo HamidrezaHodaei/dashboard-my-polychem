@@ -33,11 +33,11 @@ from app.modules.purchases import labels as L
 from app.modules.purchases import notifications as purchase_notifications
 from app.modules.purchases import services as S
 from app.modules.purchases.flow_schemas import (
-    ChequeStatusIn, FinanceReturnIn, FlowItemIn, FlowRequestIn, ItemStatusIn, ManagerDecisionIn, OptionIn, PaymentIn,
+    ChangeDecisionIn, ChequeStatusIn, FinanceReturnIn, FlowItemIn, FlowRequestIn, ItemStatusIn, ManagerDecisionIn, OptionIn, PaymentIn,
     QuoteIn, SlaIn, StageIn, TransactionIn,
 )
 from app.modules.purchases.models import (
-    ChequeStatus, ItemStatus, PayMethod, PayModel, PurchaseEvent, PurchaseFile, PurchaseItem, PurchaseItemPayment,
+    ChequeStatus, ItemStatus, PayMethod, PurchaseChangeRequest, PayModel, PurchaseEvent, PurchaseFile, PurchaseItem, PurchaseItemPayment,
     PurchaseItemQuote, PurchaseItemTransaction, PurchaseQuoteStage, StageTiming,
     PurchaseOption, PurchasePriority, PurchaseProduct, PurchaseRequest, PurchaseSla, PurchaseStatus, PurchaseSubject,
     ReviewStatus, SupplyPlace,
@@ -1153,14 +1153,101 @@ def counts(req: PurchaseRequest) -> dict:
     return c
 
 
+# ── «درخواست تغییر اطلاعات» (same idea as the supplier change request) ───────────────────────────
+# The warehouse expert who registered a request can no longer edit it once it was submitted. They ask procurement
+# (holders of `procure`) for a change; approving hands the request back through the EXISTING «استرداد جهت اصلاح»
+# path (set_status RETURNED -> update_request), rejecting records the reason. The outcome stays visible to the expert.
+CHANGE_LABELS = {"PENDING": "در انتظار بررسی تدارکات", "APPROVED": "تایید شد؛ درخواست برای اصلاح بازگردانده شد", "REJECTED": "رد شد"}
+
+
+def _open_change(req: PurchaseRequest) -> PurchaseChangeRequest | None:
+    return db.session.scalars(select(PurchaseChangeRequest).where(
+        PurchaseChangeRequest.request_id == req.id, PurchaseChangeRequest.status == "PENDING")
+        .order_by(PurchaseChangeRequest.id.desc())).first()
+
+
+def can_request_change(actor: User, req: PurchaseRequest, pending: PurchaseChangeRequest | None = None, *, known: bool = False) -> bool:
+    """The creator (a warehouse user), while the request is open, not already handed back, and no change is pending.
+    `known=True` means `pending` was already looked up (saves a query per row in lists)."""
+    if not (S.can(actor, "warehouse") and req.created_by_user_id == actor.id
+            and req.status not in CLOSED_FLOW and req.status != PS.RETURNED):
+        return False
+    return (pending if known else _open_change(req)) is None
+
+
+def request_change(actor: User, request_id: int, reason: str, ip: str | None) -> PurchaseRequest:
+    req = get_request(actor, request_id)
+    if not can_request_change(actor, req):
+        raise S.PermissionDeniedError("permission_denied", "برای این درخواست نمی‌توانید درخواست تغییر اطلاعات ثبت کنید.")
+    reason = " ".join((reason or "").split())
+    S._need(len(reason) >= 3, "توضیح تغییرات موردنظر را بنویسید.", "reason")
+    row = PurchaseChangeRequest(request_id=req.id, status="PENDING", reason=reason[:1000], requested_by_user_id=actor.id,
+                                requested_by_name=(actor.full_name or "")[:200] or None, created_at=_now())
+    db.session.add(row)
+    _ev(req, actor, kind="CHANGE", note=f"درخواست تغییر اطلاعات: {reason}"[:1000])
+    _audit(actor, req, "change_request", {"reason": reason}, ip)
+    for uid in dict.fromkeys(purchase_notifications._holders("procure")):
+        if uid != actor.id:
+            purchase_notifications.notifications.notify(
+                uid, "CHANGE_REQUEST", "درخواست تغییر اطلاعات درخواست خرید",
+                f"{actor.full_name} برای درخواست خرید {req.request_no} درخواست تغییر اطلاعات ثبت کرد: {reason}",
+                link=f"/procurement/purchases/flow/{req.id}")
+    db.session.commit()
+    return _load(req.id)
+
+
+def decide_change(actor: User, request_id: int, body: ChangeDecisionIn, ip: str | None) -> PurchaseRequest:
+    S.require(actor, "procure")
+    req = _load(request_id)
+    row = _open_change(req)
+    if row is None:
+        raise ConflictError("درخواست تغییر اطلاعاتِ در انتظار بررسی برای این درخواست وجود ندارد.")
+    note = " ".join((body.note or "").split()) or None
+    if body.action == "REJECT":
+        S._need(note, "دلیل رد درخواست تغییر را بنویسید.", "note")
+    else:
+        # hand it back through the existing «استرداد جهت اصلاح» path (it raises its own Persian message when impossible,
+        # e.g. after items were referred to finance -- then the manager rejects with an explanation instead)
+        set_status(actor, req.id, PS.RETURNED.value, note or f"درخواست تغییر اطلاعات: {row.reason}", ip)
+        req = _load(req.id)
+        row = db.session.get(PurchaseChangeRequest, row.id)
+    row.status = "APPROVED" if body.action == "APPROVE" else "REJECTED"
+    row.decided_by_user_id, row.decided_by_name = actor.id, (actor.full_name or "")[:200] or None
+    row.decided_at, row.decision_note = _now(), note
+    label = "تایید شد" if body.action == "APPROVE" else "رد شد"
+    _ev(req, actor, kind="CHANGE", note=(f"درخواست تغییر اطلاعات {label}" + (f": {note}" if note else ""))[:1000])
+    _audit(actor, req, "change_request_decision", {"action": body.action, "note": note}, ip)
+    if row.requested_by_user_id and row.requested_by_user_id != actor.id:
+        purchase_notifications.notifications.notify(
+            row.requested_by_user_id, "CHANGE_REQUEST_RESULT", f"درخواست تغییر اطلاعات شما {label}",
+            f"درخواست خرید {req.request_no}" + (f" — توضیح تدارکات: {note}" if note else ""),
+            link=f"/procurement/purchases/flow/{req.id}")
+    db.session.commit()
+    return _load(req.id)
+
+
+def change_dict(r: PurchaseChangeRequest) -> dict:
+    return {"id": r.id, "status": r.status, "status_label": CHANGE_LABELS.get(r.status, r.status), "reason": r.reason,
+            "requested_by_name": r.requested_by_name, "requested_at": _stamp(r.created_at),
+            "decided_by_name": r.decided_by_name, "decided_at": _stamp(r.decided_at), "decision_note": r.decision_note}
+
+
+def change_requests_for(req: PurchaseRequest) -> list[dict]:
+    rows = db.session.scalars(select(PurchaseChangeRequest).where(PurchaseChangeRequest.request_id == req.id)
+                              .order_by(PurchaseChangeRequest.id.desc())).all()
+    return [change_dict(r) for r in rows]
+
+
 def request_dict(actor: User, req: PurchaseRequest, *, detail: bool = True) -> dict:
     sla, now = sla_map(), _now()
     m = _mine(actor)
     c = counts(req)
     active = [i for i in req.items if i.item_status != IS.CANCELLED]
     items = [item_dict(actor, req, i, sla, now) for i in req.items]
-    if m["finance"] and not (m["read"] or m["warehouse"] or m["procure"] or m["manager"]):
+    finance_only = m["finance"] and not (m["read"] or m["warehouse"] or m["procure"] or m["manager"])
+    if finance_only:
         items = [i for i in items if i["status"] in {s.value for s in PROGRESSED}]
+    pending = _open_change(req)
     data = {
         "id": req.id, "request_no": req.request_no, "status": req.status.value,
         "status_label": L.FLOW_STATUS.get(req.status.value, L.STATUS.get(req.status.value)), "status_note": req.status_note,
@@ -1181,9 +1268,15 @@ def request_dict(actor: User, req: PurchaseRequest, *, detail: bool = True) -> d
             "can_finance_return": m["finance"] and any(i.item_status == IS.IN_FINANCE and FIN.pre_covered(i) for i in req.items),
             **{k: v for k, v in m.items()},
             "can_delete": can_delete(actor),
+            "can_request_change": can_request_change(actor, req, pending, known=True),
+            "can_decide_change": m["procure"] and pending is not None,
         },
     }
+    if not finance_only:   # the finance unit has nothing to do with change requests
+        data["change_pending"] = change_dict(pending) if pending else None
     if detail:
+        if not finance_only:
+            data["change_requests"] = change_requests_for(req)
         data["events"] = events_for(req)
     return data
 

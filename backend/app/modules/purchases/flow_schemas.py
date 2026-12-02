@@ -46,6 +46,12 @@ class StatusIn(_Body):
     note: str | None = Field(default=None, max_length=1000)
 
 
+class ChangeDecisionIn(_Body):
+    """Procurement's answer to a «درخواست تغییر اطلاعات»: approve (the request is handed back for correction) or reject."""
+    action: Literal["APPROVE", "REJECT"]
+    note: str | None = Field(default=None, max_length=1000)
+
+
 class SupplyPlaceIn(_Body):
     supply_place: Literal["LOCAL", "NON_LOCAL"]
 

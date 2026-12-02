@@ -366,3 +366,34 @@ def set_permission_matrix(
     )
     db.session.commit()
     return permission_matrix.get_user_matrix(user)
+
+
+def reset_permission_matrix(actor: User, user_id: int, *, ip_address: str | None) -> dict:
+    """Drop the user's direct matrix grants/denies -> final access = access of their roles."""
+    user = _get_or_404(user_id)
+    scope_type, scope_id = _scope_for_placement(user.organization_id, user.department_id)
+    _require(actor, "update", scope_type, scope_id)
+    if not has_permission(actor, "core.permission.update", ScopeType.GLOBAL, None):
+        raise PermissionDeniedError(
+            "permission_denied", "Missing permission 'core.permission.update' for this action."
+        )
+    if user.id == actor.id:
+        raise PermissionDeniedError(
+            "permission_denied", "You cannot change your own permissions."
+        )
+    # Lifting a DENY can hand the user a role permission the actor does not hold -> same anti-escalation
+    # rule as the matrix save.
+    for key in permission_matrix.keys_gained_by_reset(user):
+        if not has_permission(actor, key):
+            raise PermissionDeniedError(
+                "permission_denied",
+                f"You cannot grant '{key}' because you do not hold it yourself.",
+            )
+
+    changes = permission_matrix.reset_user_matrix(user)
+    write_audit_log(
+        user_id=actor.id, action="reset_permissions", module=MODULE, entity_type=ENTITY_TYPE,
+        entity_id=user.id, metadata={"changes": changes}, ip_address=ip_address,
+    )
+    db.session.commit()
+    return permission_matrix.get_user_matrix(user)

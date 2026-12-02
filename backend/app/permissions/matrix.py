@@ -31,6 +31,7 @@ USER matrix (cell value = the user's FINAL effective access)
     matrix never rewrites delegation rows.
 """
 from app.core.authorization.models import (
+    Delegation,
     PermissionEffect,
     RolePermissionScope,
     ScopeType,
@@ -68,7 +69,15 @@ def matrix_catalog() -> list[dict]:
 
 
 def _all_matrix_keys() -> list[str]:
-    return [f"{m.key}.{action}" for m in MATRIX_MODULES for action in m.actions]
+    return list(dict.fromkeys(m.permission_key(action) for m in MATRIX_MODULES for action in m.actions))
+
+
+def _pkey(module_key: str, action: str) -> str:
+    """The permission key behind a matrix cell (a row may map onto another module.resource)."""
+    for m in MATRIX_MODULES:
+        if m.key == module_key:
+            return m.permission_key(action)
+    return f"{module_key}.{action}"
 
 
 def ensure_registry_permissions() -> dict[str, Permission]:
@@ -132,7 +141,7 @@ def get_role_matrix(role: Role) -> dict:
     for module in MATRIX_MODULES:
         cells[module.key] = {}
         for action in module.actions:
-            rows = grants.get(f"{module.key}.{action}", [])
+            rows = grants.get(module.permission_key(action), [])
             cells[module.key][action] = {
                 "granted": bool(rows),
                 "scoped": bool(rows) and not any(r.scope_type == ScopeType.GLOBAL for r in rows),
@@ -148,7 +157,7 @@ def apply_role_matrix(role: Role, cells: dict, actor: User) -> list[dict]:
     changes: list[dict] = []
 
     for module_key, action, desired in desired_cells:
-        key = f"{module_key}.{action}"
+        key = _pkey(module_key, action)
         permission = permissions[key]
         active = grants.get(key, [])
         if desired and not active:
@@ -230,7 +239,7 @@ def get_user_matrix(user: User) -> dict:
     for module in MATRIX_MODULES:
         cells[module.key] = {}
         for action in module.actions:
-            key = f"{module.key}.{action}"
+            key = module.permission_key(action)
             rows = direct.get(key, [])
             has_deny = any(r.effect == PermissionEffect.DENY for r in rows)
             has_allow = any(r.effect == PermissionEffect.ALLOW for r in rows)
@@ -257,7 +266,7 @@ def apply_user_matrix(user: User, cells: dict, actor: User) -> list[dict]:
     changes: list[dict] = []
 
     for module_key, action, desired in desired_cells:
-        key = f"{module_key}.{action}"
+        key = _pkey(module_key, action)
         permission = permissions[key]
         rows = direct.get(key, [])
         denies = [r for r in rows if r.effect == PermissionEffect.DENY]
@@ -289,7 +298,7 @@ def apply_user_matrix(user: User, cells: dict, actor: User) -> list[dict]:
 
 
 def desired_true_keys(cells: dict) -> list[str]:
-    return [f"{m}.{a}" for m, a, d in validate_cells(cells) if d]
+    return [_pkey(m, a) for m, a, d in validate_cells(cells) if d]
 
 
 def get_user_access_summary(user: User) -> dict:
@@ -350,3 +359,58 @@ def get_user_access_summary(user: User) -> dict:
         "effective": [{"key": k, "scopes": v} for k, v in sorted(effective.items())],
         "precedence": PRECEDENCE_RULES,
     }
+
+
+# ---------------------------------------------------------------------
+# Reset a user's direct matrix grants back to what their roles give
+# ---------------------------------------------------------------------
+def _resettable_direct_rows(user_id: int) -> list[tuple[UserPermissionScope, str]]:
+    """
+    Active GLOBAL direct rows (ALLOW or DENY) on matrix permission keys -- exactly what the matrix
+    editor writes. Scoped rows and rows created by a delegation are never touched, so delegation
+    records stay consistent (revoke those through the delegation endpoints).
+    """
+    keys = _all_matrix_keys()
+    delegated_ids = {
+        row_id for (row_id,) in db.session.query(Delegation.resulting_user_permission_scope_id).all()
+    }
+    rows = (
+        db.session.query(UserPermissionScope, Permission.key)
+        .join(Permission, Permission.id == UserPermissionScope.permission_id)
+        .filter(
+            UserPermissionScope.user_id == user_id,
+            UserPermissionScope.is_active.is_(True),
+            UserPermissionScope.scope_type == ScopeType.GLOBAL,
+            Permission.key.in_(keys),
+        )
+        .all()
+    )
+    return [(row, key) for row, key in rows if row.id not in delegated_ids]
+
+
+def keys_gained_by_reset(user: User) -> list[str]:
+    """Permission keys the user does NOT have now but would have after a reset (lifted denies)."""
+    role_grants = _role_grants_for_user(user.id)
+    effective_keys = {g.permission_key for g in get_effective_grants(user)}
+    gained: set[str] = set()
+    for row, key in _resettable_direct_rows(user.id):
+        if row.effect == PermissionEffect.DENY and key in role_grants and key not in effective_keys:
+            gained.add(key)
+    return sorted(gained)
+
+
+def reset_user_matrix(user: User) -> list[dict]:
+    """
+    Deactivate the user's direct matrix grants so the final access equals the roles' access again.
+    Role grants and permission keys are untouched. Returns the changes (for the audit log);
+    the caller commits.
+    """
+    changes: list[dict] = []
+    for row, key in _resettable_direct_rows(user.id):
+        row.is_active = False
+        changes.append({
+            "permission": key,
+            "change": "direct_deny_removed" if row.effect == PermissionEffect.DENY else "direct_allow_removed",
+        })
+    db.session.flush()
+    return changes

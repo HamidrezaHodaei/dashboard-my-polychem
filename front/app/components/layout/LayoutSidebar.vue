@@ -110,7 +110,6 @@ const baseNav: SidebarProps['nav'] = [
         children: [
           {
             title: 'درخواست پرداخت',
-            icon: 'lucide:banknote',
             link: {
               to: '/finance',
             },
