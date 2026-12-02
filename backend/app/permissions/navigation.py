@@ -102,6 +102,10 @@ _NAVIGATION_CATALOG: list[dict] = [
     # Correspondence (مکاتبات): also visible when the user's organizational unit was given access
     # (app/modules/mail/access.py) -- see `resolve_navigation`.
     _entry("correspondence", "Correspondence", "/mail", "correspondence.mail.read"),
+    # «مدیریت پرتال مشتریان»: any portal.* permission (customer / account / price / order / ticket) opens it.
+    _entry("customer_portal", "Customer Portal", "/portal-admin", "portal.customer.read",
+           also_gated_by=tuple(f"portal.{r}.{a}" for r in ("account", "price", "order", "ticket")
+                               for a in ("read", "create", "update", "delete"))),
 ]
 
 

@@ -237,6 +237,57 @@ export const SECTIONS: Record<string, SectionText> = {
       delete: { label: 'حذف نامه‌ها', hint: 'انتقال نامه به سطل زباله و پاک‌کردن نسخهٔ خود.' },
     },
   },
+  // ── پرتال مشتریان (portal.polychemmb.com)
+  'portal.customer': {
+    title: 'پرتال مشتریان — مشتریان',
+    description: 'دیدن مشتریان بانک اطلاعات و آمار پرتال.',
+    actions: {
+      read: { label: 'دیدن مشتریان و آمار پرتال', hint: 'فهرست مشتریان، وضعیت حساب‌ها و آخرین ورودها.' },
+      create: { label: '—', hint: 'در حال حاضر کاربردی ندارد.' },
+      update: { label: '—', hint: 'در حال حاضر کاربردی ندارد.' },
+      delete: { label: '—', hint: 'در حال حاضر کاربردی ندارد.' },
+    },
+  },
+  'portal.account': {
+    title: 'پرتال مشتریان — حساب‌های کاربری',
+    description: 'ساخت و مدیریت نام کاربری و رمز عبور مشتریان.',
+    actions: {
+      read: { label: 'دیدن حساب‌ها و گزارش فعالیت', hint: 'حساب‌های هر شرکت، آخرین ورود و فعالیت‌ها.' },
+      create: { label: 'ساخت حساب برای مشتری', hint: 'تعریف کاربر تازه برای یک شرکت.' },
+      update: { label: 'ویرایش، رمز، فعال/غیرفعال و سطح دسترسی', hint: 'مدیریت حساب‌های موجود.' },
+      delete: { label: 'حذف حساب', hint: 'برداشتن دسترسی یک کاربر از پرتال.' },
+    },
+  },
+  'portal.price': {
+    title: 'پرتال مشتریان — قیمت‌ها',
+    description: 'لیست قیمت، بسته‌بندی، شرایط پرداخت و قیمت ویژه مشتریان.',
+    actions: {
+      read: { label: 'دیدن قیمت‌ها', hint: 'لیست قیمت و قیمت‌های ویژه.' },
+      create: { label: 'افزودن محصول و گزینه', hint: 'محصول، دسته، بسته‌بندی و شرط پرداخت تازه.' },
+      update: { label: 'ویرایش قیمت‌ها', hint: 'تغییر قیمت‌ها، هزینه حمل و قیمت ویژهٔ مشتری.' },
+      delete: { label: 'حذف / غیرفعال‌سازی', hint: 'برداشتن گزینه‌ها از لیست مشتریان.' },
+    },
+  },
+  'portal.order': {
+    title: 'پرتال مشتریان — سفارش‌ها',
+    description: 'سفارش‌هایی که مشتریان ثبت کرده‌اند.',
+    actions: {
+      read: { label: 'دیدن سفارش‌ها', hint: 'سفارش‌ها و فایل‌های آنها.' },
+      create: { label: '—', hint: 'سفارش را مشتری ثبت می‌کند.' },
+      update: { label: 'تغییر وضعیت و اطلاعات حمل', hint: 'پیش‌فاکتور، وضعیت، راننده و تاریخ تحویل.' },
+      delete: { label: '—', hint: 'در حال حاضر کاربردی ندارد.' },
+    },
+  },
+  'portal.ticket': {
+    title: 'پرتال مشتریان — تیکت‌ها',
+    description: 'پیام‌ها و تیکت‌های مشتریان.',
+    actions: {
+      read: { label: 'دیدن تیکت‌ها', hint: 'تیکت‌ها و پیام‌های مشتریان.' },
+      create: { label: '—', hint: 'تیکت را مشتری ثبت می‌کند.' },
+      update: { label: 'پاسخ و تغییر وضعیت', hint: 'پاسخ به مشتری، بستن و بازگشایی تیکت.' },
+      delete: { label: '—', hint: 'در حال حاضر کاربردی ندارد.' },
+    },
+  },
 }
 
 export const GROUPS: GroupText[] = [
@@ -275,6 +326,12 @@ export const GROUPS: GroupText[] = [
     title: 'سایر بخش‌ها',
     description: 'وب‌سایت، گزارش‌ها و مکاتبات.',
     sections: ['website.page', 'reports.report', 'correspondence.mail'],
+  },
+  {
+    id: 'portal',
+    title: 'پرتال مشتریان',
+    description: 'حساب‌ها، قیمت‌ها، سفارش‌ها و تیکت‌های پرتال مشتریان.',
+    sections: ['portal.customer', 'portal.account', 'portal.price', 'portal.order', 'portal.ticket'],
   },
 ]
 

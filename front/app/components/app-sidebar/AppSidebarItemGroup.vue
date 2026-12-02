@@ -43,7 +43,7 @@
           <NuxtLink
             class="text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground flex h-8 min-w-0 items-center gap-2 overflow-hidden rounded-md px-2 text-sm outline-hidden transition-colors [.is-active]:text-primary-content [.is-active]:bg-sidebar-accent"
             :to="subLink.link.to"
-            exact-active-class="is-active"
+            :class="{ 'is-active': isSubActive(subLink) }"
           >
             <Icon
               v-if="subLink.icon"
@@ -60,7 +60,7 @@
 </template>
 
 <script lang="ts" setup>
-import type { SidebarItemGroup } from '@/types/sidebar'
+import type { SidebarItem, SidebarItemGroup } from '@/types/sidebar'
 import { useSidebar } from '@/components/ui/sidebar'
 
 const props = defineProps<{
@@ -80,6 +80,25 @@ const isActiveRoute = computed(() => {
     ? activeRoute.some(match)
     : match(activeRoute)
 })
+// vue-router's exact-active ignores the query string, so «/portal-admin?tab=prices» and «?tab=orders» were all
+// "active" together. A sub-link is active when the path is the same and every query key it declares matches.
+function isSubActive(subLink: SidebarItem) {
+  const to = subLink.link.to
+  if (!to) return false
+  const resolved = router.resolve(to as any)
+  const cur = currentRoute.value
+  if (resolved.path !== cur.path) return false
+  const wanted = Object.entries(resolved.query)
+  // a link without a query is the "default" one: active only when no sibling's query matches the current URL
+  if (!wanted.length) {
+    return !props.item.children.some((c) => {
+      const r = c.link.to ? router.resolve(c.link.to as any) : null
+      return r && r.path === cur.path && Object.keys(r.query).length > 0
+        && Object.entries(r.query).every(([k, v]) => String(cur.query[k] ?? '') === String(v))
+    })
+  }
+  return wanted.every(([k, v]) => String(cur.query[k] ?? '') === String(v))
+}
 const isHighlighted = computed(() =>
   isActiveRoute.value && props.item.title !== 'مدیریت فروش و مشتریان',
 )

@@ -9,7 +9,7 @@
       leave-to-class="opacity-0"
     >
       <div v-if="modelValue" class="fixed inset-0 z-40 flex items-center justify-center p-4">
-        <div class="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" @click="close" />
+        <div class="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" />
         <Transition
           enter-active-class="transition duration-150 ease-out"
           enter-from-class="opacity-0 translate-y-2 scale-[0.98]"

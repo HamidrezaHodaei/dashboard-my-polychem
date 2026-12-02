@@ -28,11 +28,13 @@ const ROUTE_NAVIGATION_KEYS: Record<string, string | string[]> = {
   '/finance': 'purchase_finance',
   // Correspondence (مکاتبات): correspondence.mail.read, or an organizational unit the admin enabled.
   '/mail': 'correspondence',
+  // «مدیریت پرتال مشتریان»: any portal.* permission (the page itself hides the sections the user cannot read).
+  '/portal-admin': 'customer_portal',
 }
 
 // Sections with no backend permission to grant (placeholder modules) are admin-only -- the sidebar hides
 // them for everybody else, so typing the URL must not open them either.
-const ADMIN_ONLY_PREFIXES = ['/customer-panel', '/website']
+const ADMIN_ONLY_PREFIXES = ['/website']
 
 function requiredNavigationKeyFor(path: string): string | string[] | null {
   // Longest-prefix match so `/tasks/analytics` doesn't fall through to

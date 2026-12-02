@@ -78,7 +78,7 @@ export default defineNuxtConfig({
       // never defined) -- that's what broke icon loading in dev. Flask's
       // own routes are unaffected; only how the Nuxt dev server reaches
       // them changes.
-      apiBase: process.env.NUXT_PUBLIC_API_BASE || (import.meta.dev ? '/backend' : 'https://apimy.polychemmb.com/api'),
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || (import.meta.dev ? '/backend' : 'http://localhost:5000/api'),
     },
   },
   // In dev the app calls the same-origin `/backend`; forward it to the
@@ -88,7 +88,7 @@ export default defineNuxtConfig({
   nitro: {
     devProxy: {
       '/backend': {
-        target: process.env.NUXT_DEV_API_PROXY || 'https://apimy.polychemmb.com/api',
+        target: process.env.NUXT_DEV_API_PROXY || 'http://localhost:5000/api',
         changeOrigin: true,
         // The API scopes the refresh cookie to Path=/api/auth, but in dev the browser calls
         // /backend/auth/refresh -- so the cookie was never sent and every reload logged out.

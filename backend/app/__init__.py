@@ -90,6 +90,8 @@ def _register_blueprints(app: Flask) -> None:
     from app.modules.notifications.routes import bp as notifications_bp
     from app.modules.notifications.push_routes import bp as push_bp
     from app.modules.mail.routes import bp as mail_bp
+    from app.modules.client_portal.routes_admin import bp as portal_admin_bp
+    from app.modules.client_portal.routes_client import bp as client_portal_bp, public_bp as client_public_bp
 
     app.register_blueprint(health_bp)
     app.register_blueprint(auth_bp)
@@ -133,6 +135,12 @@ def _register_blueprints(app: Flask) -> None:
 
     # Correspondence (مکاتبات) — organizational internal mail, /api/mail.
     app.register_blueprint(mail_bp)
+
+    # Customer portal: staff management side + the customer-facing API (separate JWT type, see
+    # app/modules/client_portal/auth.py).
+    app.register_blueprint(portal_admin_bp)
+    app.register_blueprint(client_portal_bp)
+    app.register_blueprint(client_public_bp)
 
     # Other business module blueprints (CRM, Finance, Warehouse, ...) are
     # added starting later phases — intentionally absent here.

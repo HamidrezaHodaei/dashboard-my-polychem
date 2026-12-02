@@ -54,6 +54,11 @@ from app.modules.notifications.models import (  # noqa: F401
     Notification, NotificationPreference, NotificationSetting, PushDelivery, PushSubscription,
 )
 from app.modules.mail.models import MailAttachment, MailMessage, MailParticipant, MailUnitAccess  # noqa: F401
+from app.modules.client_portal.models import (  # noqa: F401
+    PortalAccount, PortalActivityLog, PortalCustomerPrice, PortalOrder, PortalOrderFile, PortalPackagingType,
+    PortalPaymentTerm, PortalPriceCategory, PortalProduct, PortalRefreshToken, PortalSetting, PortalTicket,
+    PortalTicketFile, PortalTicketMessage, PortalWeightBracket,
+)
 
 __all__ = [
     "Organization",
@@ -80,7 +85,6 @@ __all__ = [
     "SupplierCategory",
 ]
 from app.modules.purchases.models import (  # noqa: F401,E402
-    PurchaseChangeRequest,
     PurchaseDirect,
     PurchaseEvent,
     PurchaseFile,

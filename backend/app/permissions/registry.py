@@ -200,6 +200,13 @@ _BUSINESS_RESOURCES = (
     # delete = trash and permanently delete one's own copy. Access can ALSO be granted to a whole
     # organizational unit (department) -- see app/modules/mail/access.py.
     ("correspondence", "mail", True),
+    # Customer portal management (modules/client_portal): portal.polychemmb.com accounts, prices, orders, tickets.
+    # Non-delegable: they create logins for outside parties, set prices and release data to customers.
+    ("portal", "customer", False),
+    ("portal", "account", False),
+    ("portal", "price", False),
+    ("portal", "order", False),
+    ("portal", "ticket", False),
 )
 _BUSINESS_DEFINITIONS: list[PermissionDefinition] = [
     PermissionDefinition(
@@ -309,18 +316,10 @@ class MatrixModule:
     # Actions beyond the four CRUD columns that this row also exposes (e.g. "review" for
     # logistics). Only modules that list them get that checkbox in the UI.
     extra_actions: tuple[str, ...] = ()
-    # False -> the row offers ONLY its extra actions (no Read / Create / Edit / Delete boxes).
-    crud: bool = True
-    # The row's permissions live under another "<module>.<resource>" (e.g. the «درخواست پرداخت» row writes
-    # `procurement.purchase.finance`). Lets the UI show a clearly named row without a second permission key.
-    permission_prefix: str | None = None
 
     @property
     def actions(self) -> tuple[str, ...]:
-        return (MATRIX_ACTIONS if self.crud else ()) + self.extra_actions
-
-    def permission_key(self, action: str) -> str:
-        return f"{self.permission_prefix or self.key}.{action}"
+        return MATRIX_ACTIONS + self.extra_actions
 
 
 MATRIX_MODULES: tuple[MatrixModule, ...] = (
@@ -344,14 +343,15 @@ MATRIX_MODULES: tuple[MatrixModule, ...] = (
     MatrixModule("reports.report", "Reports"),
     MatrixModule("procurement.supplier", "Suppliers", ("review", "export")),
     MatrixModule("procurement.purchase", "Purchase Reports",
-                 ("approve", "export", "manage_catalog", "warehouse", "procure", "manager", "settings")),
-    # «درخواست پرداخت» (finance unit): its own row, so the admin can switch it on / off per finance user.
-    # It is the same permission as before (`procurement.purchase.finance`), so nothing is migrated.
-    MatrixModule("procurement.payment_request", "درخواست پرداخت (واحد مالی)", ("finance",),
-                 crud=False, permission_prefix="procurement.purchase"),
+                 ("approve", "export", "manage_catalog", "warehouse", "procure", "manager", "finance", "settings")),
     MatrixModule("logistics.company", "Transport Companies", ("review", "export")),
     MatrixModule("logistics.driver", "Drivers", ("review", "export")),
     MatrixModule("correspondence.mail", "مکاتبات"),
+    MatrixModule("portal.customer", "Customer Portal - Customers"),
+    MatrixModule("portal.account", "Customer Portal - Accounts"),
+    MatrixModule("portal.price", "Customer Portal - Prices"),
+    MatrixModule("portal.order", "Customer Portal - Orders"),
+    MatrixModule("portal.ticket", "Customer Portal - Tickets"),
 )
 
 

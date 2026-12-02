@@ -1,0 +1,9 @@
+/* IRANYekan -- the font the portal has always used. Copy the font files to public/fonts/ (see README.md). */
+@font-face { font-family: 'IRANYekan'; font-weight: 400; font-display: swap; src: url('/fonts/IRANYekan-Regular.woff2') format('woff2'), url('/fonts/IRANYekan-Regular.woff') format('woff'); }
+@font-face { font-family: 'IRANYekan'; font-weight: 500; font-display: swap; src: url('/fonts/IRANYekan-Medium.woff2') format('woff2'), url('/fonts/IRANYekan-Medium.woff') format('woff'); }
+@font-face { font-family: 'IRANYekan'; font-weight: 700; font-display: swap; src: url('/fonts/IRANYekan-Bold.woff2') format('woff2'), url('/fonts/IRANYekan-Bold.woff') format('woff'); }
+
+/* Same font stack as the staff dashboard (پلیکم من): IRANYekan first, Vazirmatn (downloaded by @nuxtjs/google-fonts)
+   as the fallback so the portal never drops to the browser's default font when the IRANYekan files are missing. */
+:root { --font-sans: 'IRANYekan', 'IRANYekanWeb', 'IranYekan', 'Vazirmatn', Tahoma, sans-serif; }
+html, body { font-family: var(--font-sans); }

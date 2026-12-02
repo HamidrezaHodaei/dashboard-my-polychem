@@ -148,34 +148,14 @@ const baseNav: SidebarProps['nav'] = [
         ],
       },
       {
-        title: 'پنل مشتریان',
+        title: 'مدیریت پرتال مشتریان',
         icon: 'lucide:panel-top',
-        adminOnly: true,
+        activeRoute: ['/portal-admin'],
         children: [
-          {
-            title: 'پیشخوان',
-            link: {
-              to: '/customer-panel',
-            },
-          },
-          {
-            title: 'سفارش‌ها',
-            link: {
-              to: '/customer-panel/orders',
-            },
-          },
-          {
-            title: 'تیکت‌ها',
-            link: {
-              to: '/customer-panel/tickets',
-            },
-          },
-          {
-            title: 'مدیریت کاربران',
-            link: {
-              to: '/customer-panel/users',
-            },
-          },
+          { title: 'مشتریان و حساب‌ها', link: { to: '/portal-admin?tab=customers' }, navKey: 'customer_portal' },
+          { title: 'قیمت‌ها', link: { to: '/portal-admin?tab=prices' }, navKey: 'customer_portal' },
+          { title: 'سفارش‌ها', link: { to: '/portal-admin?tab=orders' }, navKey: 'customer_portal' },
+          { title: 'تیکت‌ها', link: { to: '/portal-admin?tab=tickets' }, navKey: 'customer_portal' },
         ],
       },
       {
