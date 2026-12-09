@@ -7,8 +7,9 @@ from datetime import datetime, timedelta, timezone
 
 from app.extensions import db
 from app.modules.notifications.models import Notification
-from app.modules.purchases import reminders
-from app.modules.purchases.models import PurchaseItem, PurchaseReminderLog
+from app.modules.purchases import flow, reminders
+from app.modules.purchases import services as S
+from app.modules.purchases.models import PurchaseItem, PurchaseReminderLog, PurchaseRequest
 from app.utils.jalali import tehran_today
 
 from .test_purchase_flow import BASE, by_name, get, line, register, staff, upload, world  # noqa: F401
@@ -97,9 +98,15 @@ def test_only_finance_records_money(client, world):
 
 # ── delivery reminders ───────────────────────────────────────────────
 def _set_due(iid, days_from_today):
+    """موعد تحویل is the SLA deadline (registration + the priority's allowed time), so move the registration
+    moment until that deadline falls `days_from_today` days from now."""
     item = db.session.get(PurchaseItem, iid)
-    item.delivery_due_date = tehran_today() + timedelta(days=days_from_today)
+    req = db.session.get(PurchaseRequest, item.request_id)
+    pr = (item.priority or flow.PurchasePriority.NORMAL).value
+    amount, unit = flow.sla_map().get(pr, flow.DEFAULT_SLA[pr])
+    req.submitted_at = S._now() - flow._delta(amount, unit) + timedelta(days=days_from_today)
     db.session.commit()
+    assert reminders.due_date_for(req, item) == tehran_today() + timedelta(days=days_from_today)
 
 
 def _count(iid):
@@ -130,10 +137,14 @@ def test_reminders_fire_once_per_stage_and_restart_on_new_due_date(client, world
     _set_due(iid, 5)                                   # next day of the program
     assert reminders.run()["sent"] >= 1
 
-    # a new due date restarts the program
+    # the date is no longer separately editable: reminders follow the SLA deadline only
     r = client.put(f"{BASE}/requests/{rid}/items/{iid}/delivery-due", json={"due_date": (tehran_today() + timedelta(days=10)).isoformat()}, headers=pr)
-    assert r.status_code == 200 and _count(iid) == 0
-    assert reminders.run()["sent"] >= 1
+    assert r.status_code == 409
+
+    # a restarted program (log cleared) sends the current stage again
+    reminders.reset_item(iid)
+    db.session.commit()
+    assert _count(iid) == 0 and reminders.run()["sent"] >= 1
 
 
 def test_full_delivery_stops_reminders_and_partial_delivery_continues(client, world):

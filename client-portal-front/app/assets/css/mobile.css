@@ -1,0 +1,72 @@
+/*
+ * Mobile layer of the portal.
+ *
+ * EVERYTHING in this file lives inside the phone media query, which is exactly Tailwind's `max-md:` (below 768px),
+ * so the desktop / tablet-landscape layout is never touched. The page templates add the structural changes with
+ * `max-md:` utilities; this file holds what utilities can't express nicely (safe areas, touch sizing, toasts...).
+ *
+ * Loaded after Tailwind (see nuxt.config.ts), so equal-specificity rules here win over the plain utilities.
+ */
+@media not all and (min-width: 768px) {
+  :root {
+    /* space the fixed Liquid Glass bar needs: bar height + gap + safe area (home indicator) + breathing room */
+    --mnav-h: 54px;
+    --mnav-space: calc(var(--mnav-h) + 24px + env(safe-area-inset-bottom, 0px));
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* safety net against stray horizontal scroll; the real causes are fixed in the templates */
+  html, body { max-width: 100%; overflow-x: hidden; }
+
+  /* Faster taps and no double-tap-to-zoom on controls. Pinch zoom stays available (accessibility). */
+  a, button, [role="button"], input, select, textarea, label, summary { touch-action: manipulation; }
+
+  /* ---- the portal shell (pages/index.vue) -------------------------------------------------------------------- */
+  .portal-shell {
+    padding-top: max(0.75rem, env(safe-area-inset-top));
+    padding-left: max(0.75rem, env(safe-area-inset-left));
+    padding-right: max(0.75rem, env(safe-area-inset-right));
+  }
+  /* scrolling areas end above the bottom bar (they still scroll underneath it, which is what shows the glass) */
+  .m-pad-nav { padding-bottom: calc(var(--mnav-space) + 0.25rem) !important; }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+
+  /* calmer cards: smaller radius, light shadow (keep Tailwind's ring/shadow composition by changing the variable) */
+  .portal-shell .rounded-3xl { border-radius: 1rem; }
+  .portal-shell .shadow-lg,
+  .portal-shell .shadow-xl,
+  .portal-shell .shadow-2xl {
+    --tw-shadow: 0 1px 6px rgb(0 0 0 / 0.08);
+    --tw-shadow-colored: 0 1px 6px var(--tw-shadow-color);
+  }
+
+  /* ---- touch targets & forms ---------------------------------------------------------------------------------- */
+  .portal-shell button { min-height: 44px; }
+  .portal-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+  .portal-shell select,
+  .portal-shell textarea {
+    font-size: 16px; /* iOS zooms into a field whose text is smaller than 16px */
+    min-height: 44px;
+  }
+  .portal-shell textarea { min-height: 5.5rem; }
+  .portal-shell button:not(:disabled):active { opacity: 0.8; }
+
+  /* ---- toasts (Settings / Tickets): full width, above the bottom bar --------------------------------------- */
+  .toast {
+    left: 0.75rem !important;
+    right: 0.75rem !important;
+    bottom: calc(var(--mnav-space) - 0.25rem) !important;
+    min-width: 0 !important;
+    text-align: center;
+  }
+
+  /* ---- installed app (standalone) --------------------------------------------------------------------------- */
+  @media (display-mode: standalone) {
+    html, body { overscroll-behavior-y: none; } /* no accidental pull-to-refresh while scrolling inside the app */
+  }
+}

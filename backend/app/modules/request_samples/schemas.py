@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 PRIORITIES = ("LOW", "NORMAL", "HIGH", "URGENT")
 FOLLOWUP_METHODS = ("PHONE", "EMAIL", "MEETING", "MESSAGE", "OTHER")
 FEEDBACK_STATUSES = ("ACCEPTED", "REJECTED", "ACCEPTED_WITH_CONDITIONS", "UNDER_EVALUATION", "NO_RESPONSE")
-TRANSITIONS = ("submit", "approve", "reject", "hold", "resume", "complete", "cancel")
+TRANSITIONS = ("submit", "approve", "reject", "return", "hold", "resume", "complete", "cancel")
 UNITS = ("kg", "g", "ton", "liter", "piece")
 
 

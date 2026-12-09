@@ -1,6 +1,6 @@
 <!-- pages/clientarea/pricelist.vue - FIXED VERSION -->
 <template>
-  <div class="h-full overflow-hidden font-sans">
+  <div class="h-full overflow-hidden font-sans max-md:overflow-y-auto max-md:overflow-x-hidden m-pad-nav">
     <!-- Loading State -->
     <div v-if="loading" class="flex items-center justify-center h-full">
       <div class="text-center">
@@ -9,14 +9,14 @@
       </div>
     </div>
 
-    <div v-else class="grid grid-cols-12 gap-4 h-full overflow-hidden">
+    <div v-else class="grid grid-cols-12 gap-4 h-full overflow-hidden max-md:block max-md:h-auto max-md:overflow-visible">
       <!-- Left Side - Form -->
-      <div class="col-span-8 overflow-y-auto custom-scrollbar pr-2">
-        <div class="grid grid-cols-2 gap-4 pb-4">
+      <div class="col-span-8 overflow-y-auto custom-scrollbar pr-2 max-md:overflow-visible max-md:pr-0">
+        <div class="grid grid-cols-2 gap-4 pb-4 max-md:flex max-md:flex-col max-md:gap-3">
           <!-- Select Grade -->
-          <div class="col-span-2 bg-white/60 backdrop-blur-xl rounded-3xl p-5 shadow-xl border border-white/40 relative z-30">
+          <div class="col-span-2 bg-white/60 backdrop-blur-xl rounded-3xl p-5 shadow-xl border border-white/40 relative z-30 max-md:p-4">
               <h3 class="text-base font-bold text-gray-900 mb-3">انتخاب گرید</h3>
-              <div class="grid grid-cols-3 gap-2 mb-3">
+              <div class="grid grid-cols-3 gap-2 mb-3 max-md:grid-cols-2">
                 <button
                   v-for="cat in mainCategories"
                   :key="cat.id"
@@ -30,7 +30,7 @@
                   {{ cat.name }}
                 </button>
               </div>
-              <div v-if="subCategories.length > 0" class="grid grid-cols-3 gap-2 mb-3">
+              <div v-if="subCategories.length > 0" class="grid grid-cols-3 gap-2 mb-3 max-md:grid-cols-2">
                 <button
                   v-for="sub in subCategories"
                   :key="sub.id"
@@ -66,10 +66,10 @@
             </div>
 
           <!-- Pick Your Amount -->
-          <div class="bg-white/60 backdrop-blur-xl rounded-3xl p-5 shadow-xl border border-white/40 max-h-[220px] relative z-20">
-            <h3 class="font-bold text-gray-900 mb-3 text-[20px]">انتخاب مقدار (کیلوگرم)</h3>
+          <div class="bg-white/60 backdrop-blur-xl rounded-3xl p-5 shadow-xl border border-white/40 max-h-[220px] relative z-20 max-md:max-h-none max-md:p-4">
+            <h3 class="font-bold text-gray-900 mb-3 text-[20px] max-md:text-base">انتخاب مقدار (کیلوگرم)</h3>
             <div class="relative" ref="amountSelectRef">
-              <div @click="toggleAmountDropdown" class="w-full px-6 py-3 pr-12 rounded-xl border border-white/30 focus:border-white/50 text-lg font-medium text-center bg-white/10 backdrop-blur-md hover:bg-white/20 cursor-pointer transition-all shadow-xl translate-y-[27px]" :class="{ 'border-white/50': isAmountOpen, 'text-gray-400': !selectedWeight, 'text-black': selectedWeight }">
+              <div @click="toggleAmountDropdown" class="w-full px-6 py-3 pr-12 rounded-xl border border-white/30 focus:border-white/50 text-lg font-medium text-center bg-white/10 backdrop-blur-md hover:bg-white/20 cursor-pointer transition-all shadow-xl translate-y-[27px] max-md:translate-y-0" :class="{ 'border-white/50': isAmountOpen, 'text-gray-400': !selectedWeight, 'text-black': selectedWeight }">
                 {{ selectedWeight ? `${selectedWeight} کیلوگرم` : 'لطفا انتخاب کنید...' }}
                 <svg class="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-black/70 transition-transform duration-200" :class="{ 'rotate-180': isAmountOpen }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
@@ -87,7 +87,7 @@
           </div>
 
           <!-- Pick Your Package -->
-          <div class="bg-white/60 backdrop-blur-xl rounded-3xl p-5 md:p-6 shadow-xl border border-white/40" :class="{ 'ring-2 ring-red-500': showValidationError && !selectedPackageId }">
+          <div class="bg-white/60 backdrop-blur-xl rounded-3xl p-5 md:p-6 max-md:p-4 shadow-xl border border-white/40" :class="{ 'ring-2 ring-red-500': showValidationError && !selectedPackageId }">
             <h3 class="text-base md:text-lg font-bold text-gray-900 mb-3">
               انتخاب بسته‌بندی
               <span v-if="showValidationError && !selectedPackageId" class="text-red-500 text-sm mr-2">*</span>
@@ -105,14 +105,14 @@
           </div>
 
           <!-- Payment Method -->
-          <div class="bg-white/60 backdrop-blur-xl rounded-3xl p-5 shadow-xl border border-white/40 col-span-2" :class="{ 'ring-2 ring-red-500': showValidationError && !selectedPaymentId }">
+          <div class="bg-white/60 backdrop-blur-xl rounded-3xl p-5 shadow-xl border border-white/40 col-span-2 max-md:p-4" :class="{ 'ring-2 ring-red-500': showValidationError && !selectedPaymentId }">
             <h3 class="text-base font-bold text-gray-900 mb-3">
               روش پرداخت
               <span v-if="showValidationError && !selectedPaymentId" class="text-red-500 text-sm mr-2">*</span>
             </h3>
             <div v-if="paymentOptions.length === 0" class="text-center py-4 text-gray-500">هیچ روش پرداختی برای این محصول تعریف نشده است</div>
-            <div v-else class="grid grid-cols-5 gap-2">
-              <button v-for="method in paymentOptions" :key="method.id" @click="selectedPaymentId = method.id" :class="['py-3.5 px-4 rounded-xl font-semibold text-sm transition-all border-2 relative', selectedPaymentId === method.id ? 'bg-yellow-400 text-gray-900 border-yellow-400 shadow-lg' : 'bg-white/60 text-gray-700 border-gray-200 hover:border-yellow-400']">
+            <div v-else class="grid grid-cols-5 gap-2 max-md:grid-cols-2">
+              <button v-for="method in paymentOptions" :key="method.id" @click="selectedPaymentId = method.id" :class="['py-3.5 px-4 rounded-xl font-semibold text-sm transition-all border-2 relative max-md:px-2', selectedPaymentId === method.id ? 'bg-yellow-400 text-gray-900 border-yellow-400 shadow-lg' : 'bg-white/60 text-gray-700 border-gray-200 hover:border-yellow-400']">
                 <div class="flex flex-col items-center gap-1">
                   <span class="text-center leading-tight">{{ method.name }}</span>
                   <span v-if="method.adjustment !== 0" class="text-[10px] px-1.5 py-0.5 rounded" :class="method.adjustment < 0 ? 'bg-green-500 text-white' : 'bg-orange-500 text-white'">
@@ -124,7 +124,7 @@
           </div>
 
           <!-- Transit Way -->
-<div class="bg-white/60 backdrop-blur-xl rounded-3xl p-3 shadow-xl border border-white/40 col-span-2" :class="{ 'ring-2 ring-red-500': showValidationError && !selectedDeliveryMethod }">
+<div class="bg-white/60 backdrop-blur-xl rounded-3xl p-3 shadow-xl border border-white/40 col-span-2 max-md:p-4" :class="{ 'ring-2 ring-red-500': showValidationError && !selectedDeliveryMethod }">
   <h3 class="text-base font-bold text-gray-900 mb-3">
     روش حمل و نقل
     <span v-if="showValidationError && !selectedDeliveryMethod" class="text-red-500 text-sm mr-2">*</span>
@@ -146,8 +146,8 @@
       </div>
 
       <!-- Right Side - Price Summary -->
-      <div class="col-span-4 h-full overflow-hidden">
-        <div class="bg-gray-900/70 backdrop-blur-xl rounded-3xl p-6 shadow-2xl border border-gray-700/50 h-full flex flex-col">
+      <div class="col-span-4 h-full overflow-hidden max-md:h-auto max-md:overflow-visible">
+        <div class="bg-gray-900/70 backdrop-blur-xl rounded-3xl p-6 shadow-2xl border border-gray-700/50 h-full flex flex-col max-md:h-auto max-md:p-4">
           
           <!-- Header - fixed -->
           <div class="flex items-center gap-2 mb-4 flex-shrink-0">
@@ -158,7 +158,7 @@
           </div>
 
           <!-- ✅ SCROLLABLE section: info cards + breakdown -->
-          <div class="flex-1 min-h-0 overflow-y-auto custom-scrollbar mb-3">
+          <div class="flex-1 min-h-0 overflow-y-auto custom-scrollbar mb-3 max-md:overflow-visible">
             <div class="space-y-2 mb-3">
 
               <!-- Grade & weight card -->
@@ -280,7 +280,7 @@
             <div v-if="localPrice" class="bg-gray-800/50 backdrop-blur-sm rounded-2xl p-4 mb-3 border border-yellow-400/20">
               <div class="text-center">
                 <p class="text-sm text-gray-400 mb-1">قیمت کل</p>
-                <p class="text-3xl font-bold text-yellow-400 transition-all duration-300">
+                <p class="text-3xl font-bold text-yellow-400 transition-all duration-300 max-md:text-2xl">
                   {{ formatRial(localPrice.total_price) }}
                 </p>
               </div>

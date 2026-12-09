@@ -13,7 +13,7 @@ Request Sample business logic. Permissions are `crm.request_sample.<action>` and
 
 Workflow (status values in models.SampleStatus):
 
-    DRAFT --submit--> PENDING_APPROVAL --approve--> APPROVED --dispatch--> DISPATCHED / AWAITING_FEEDBACK
+    DRAFT --submit--> PENDING_APPROVAL --approve--> APPROVED   (--return--> back to DRAFT for correction) --dispatch--> DISPATCHED / AWAITING_FEEDBACK
                           |  \\--reject--> REJECTED        (ON_HOLD <-> back to PENDING_APPROVAL)
     AWAITING_FEEDBACK --final feedback ACCEPTED--> complete / convert  (REJECTED feedback closes as COMPLETED)
 
@@ -108,6 +108,7 @@ def viewer_flags(actor: User, req: RequestSample) -> dict:
         "can_submit": st == S.DRAFT.value and (_is_creator(actor, req) or _can(actor, "update")) and _can(actor, "create"),
         "can_approve": decide and _can(actor, "approve"),
         "can_reject": decide and _can(actor, "reject"),
+        "can_return": decide and (_can(actor, "approve") or _can(actor, "reject")),   # «برگشت برای اصلاح»
         "can_hold": st in (S.PENDING_APPROVAL.value, S.APPROVED.value) and _can(actor, "approve") and not _is_creator(actor, req),
         "can_resume": st == S.ON_HOLD.value and _can(actor, "approve"),
         "can_dispatch": st in DISPATCH_OPEN and _can(actor, "dispatch"),
@@ -398,6 +399,17 @@ def transition(actor: User, request_id: int, payload: TransitionIn, *, ip_addres
         req.closed_at = _now()
         _event(req, actor, "rejected", from_status=old, to_status=req.status, note=note)
         _notify(req.created_by_user_id, actor, "SAMPLE_REJECTED", "درخواست نمونه رد شد", f"درخواست {req.code} رد شد: {note.strip()}", req)
+    elif action == "return":
+        if not flags["can_return"]:
+            deny("You cannot send this request back for correction.")
+        if not (note or "").strip():
+            raise InvalidInputError("A reason is required to send a request back for correction.", "note")
+        # back to the creator as an editable DRAFT; the reason stays visible (hold_reason) until it is re-submitted
+        req.status, req.hold_reason = S.DRAFT.value, note.strip()
+        req.submitted_at = None
+        _event(req, actor, "returned", from_status=old, to_status=req.status, note=note)
+        _notify(req.created_by_user_id, actor, "SAMPLE_RETURNED", "درخواست نمونه برای اصلاح برگشت خورد",
+                f"درخواست {req.code} برای اصلاح برگشت داده شد: {note.strip()}", req)
     elif action == "hold":
         if not flags["can_hold"]:
             deny("You cannot put this request on hold.")

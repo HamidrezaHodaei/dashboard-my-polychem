@@ -55,6 +55,7 @@ export const EVENT_META: Record<string, { label: string, icon: string }> = {
   submitted: { label: 'ثبت نهایی و ارسال برای تایید', icon: 'lucide:send' },
   approved: { label: 'تایید درخواست', icon: 'lucide:check-circle-2' },
   rejected: { label: 'رد درخواست', icon: 'lucide:x-circle' },
+  returned: { label: 'برگشت برای اصلاح', icon: 'lucide:undo-2' },
   on_hold: { label: 'توقف موقت', icon: 'lucide:pause-circle' },
   resumed: { label: 'ازسرگیری', icon: 'lucide:play-circle' },
   dispatch_added: { label: 'ثبت محموله', icon: 'lucide:package-plus' },
@@ -75,7 +76,7 @@ export const EVENT_META: Record<string, { label: string, icon: string }> = {
 }
 
 export interface SampleActions {
-  can_edit: boolean, can_submit: boolean, can_approve: boolean, can_reject: boolean, can_hold: boolean,
+  can_edit: boolean, can_submit: boolean, can_approve: boolean, can_reject: boolean, can_return: boolean, can_hold: boolean,
   can_resume: boolean, can_dispatch: boolean, can_confirm_delivery: boolean, can_follow_up: boolean,
   can_feedback: boolean, can_complete: boolean, can_convert: boolean, can_cancel: boolean, can_delete: boolean,
   can_new_request: boolean, can_attach: boolean

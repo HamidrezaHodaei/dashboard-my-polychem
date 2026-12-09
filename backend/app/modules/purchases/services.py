@@ -273,12 +273,22 @@ def _clean_request_no(value: str | None) -> str:
     return no
 
 
+def _release_request_no(req: PurchaseRequest) -> None:
+    """A deleted request must not keep its number (unique column): rename the tombstone so the number is reusable.
+    The original number stays in the audit log (`request_no` in the metadata)."""
+    tag = f"~DEL{req.id}"
+    req.request_no = f"{req.request_no.split('~DEL')[0][:30 - len(tag)]}{tag}"
+
+
 def _check_request_no_free(no: str, exclude_id: int | None) -> None:
-    q = select(PurchaseRequest.id).where(func.lower(PurchaseRequest.request_no) == no.lower())  # soft-deleted rows count too
+    q = select(PurchaseRequest).where(func.lower(PurchaseRequest.request_no) == no.lower())
     if exclude_id is not None:
         q = q.where(PurchaseRequest.id != exclude_id)
-    if db.session.scalar(q) is not None:
-        raise InvalidInputError("این شماره درخواست قبلاً ثبت شده است.", "request_no")
+    for row in db.session.scalars(q).all():
+        if row.deleted_at is None:
+            raise InvalidInputError("این شماره درخواست قبلاً ثبت شده است.", "request_no")
+        _release_request_no(row)          # soft-deleted earlier: free its number now
+        db.session.flush()
 
 
 # ── meta ─────────────────────────────────────────────────────────────
@@ -825,8 +835,9 @@ def delete_request(actor: User, request_id: int, ip: str | None = None) -> None:
     if not can_delete_requests(actor):
         raise PermissionDeniedError("permission_denied", "Missing permission 'procurement.purchase.delete' for this action.")
     req = _load(request_id)
+    _audit(actor, req, "delete", {"status": req.status.value}, ip)   # audit first: it records the original number
     req.deleted_at = _now()
-    _audit(actor, req, "delete", {"status": req.status.value}, ip)
+    _release_request_no(req)
     db.session.commit()
 
 

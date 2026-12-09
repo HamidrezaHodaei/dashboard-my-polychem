@@ -1,9 +1,9 @@
 <!-- pages/clientarea/order.vue - نسخه کامل با نمایش اطلاعات راننده -->
 <template>
-  <div class="flex-1 overflow-y-auto custom-scrollbar font-sans" dir="rtl">
+  <div class="flex-1 overflow-y-auto custom-scrollbar font-sans m-pad-nav" dir="rtl">
     <!-- Status Filter Tabs -->
-    <div class="bg-white/70 backdrop-blur-xl rounded-2xl border border-white/40 shadow-lg mb-6 overflow-hidden">
-      <div class="flex items-center gap-2 p-4 overflow-x-auto">
+    <div class="bg-white/70 backdrop-blur-xl rounded-2xl border border-white/40 shadow-lg mb-6 overflow-hidden max-md:mb-3">
+      <div class="flex items-center gap-2 p-4 overflow-x-auto max-md:p-3 no-scrollbar">
         <button 
           v-for="tab in statusTabs"
           :key="tab.value"
@@ -23,11 +23,11 @@
     <!-- Orders List -->
     <div class="space-y-4 pb-6" v-if="!loading">
       <div v-for="order in filteredOrders" :key="order.id" 
-           class="bg-white/60 backdrop-blur-xl rounded-3xl p-6 shadow-xl border border-white/40">
+           class="bg-white/60 backdrop-blur-xl rounded-3xl p-6 shadow-xl border border-white/40 max-md:p-4">
         
         <!-- Order Header -->
-        <div class="flex items-center justify-between mb-6">
-          <div class="flex items-center gap-4">
+        <div class="flex items-center justify-between mb-6 max-md:mb-4 max-md:flex-wrap max-md:gap-2">
+          <div class="flex items-center gap-4 max-md:gap-2 max-md:flex-wrap">
             <h3 class="text-sm font-semibold text-gray-700">
               سفارش <span class="text-yellow-600">{{ order.order_number }}</span>
             </h3>
@@ -35,7 +35,7 @@
           </div>
           <button 
             @click="viewOrderDetails(order)"
-            class="bg-yellow-400 hover:bg-yellow-500 text-gray-900 px-6 py-2 rounded-full text-sm font-bold transition-all hover:scale-105 flex items-center gap-2"
+            class="bg-yellow-400 hover:bg-yellow-500 text-gray-900 px-6 py-2 rounded-full text-sm font-bold transition-all hover:scale-105 flex items-center gap-2 max-md:px-4"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -46,23 +46,23 @@
         </div>
 
         <!-- Order Items -->
-        <div class="space-y-4 mb-6">
-          <div class="flex items-center gap-4 p-4 bg-white/40 rounded-2xl transition-all hover:bg-white/50">
-            <div class="w-20 h-20 bg-gradient-to-br from-yellow-100 to-yellow-200 rounded-xl flex items-center justify-center flex-shrink-0">
-              <svg class="w-10 h-10 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div class="space-y-4 mb-6 max-md:mb-4">
+          <div class="flex items-center gap-4 p-4 bg-white/40 rounded-2xl transition-all hover:bg-white/50 max-md:gap-3 max-md:p-3">
+            <div class="w-20 h-20 bg-gradient-to-br from-yellow-100 to-yellow-200 rounded-xl flex items-center justify-center flex-shrink-0 max-md:w-12 max-md:h-12 max-md:bg-none max-md:bg-yellow-100">
+              <svg class="w-10 h-10 text-yellow-600 max-md:w-6 max-md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
               </svg>
             </div>
             
-            <div class="flex-1">
-              <h4 class="text-base font-bold text-gray-900 mb-1">{{ order.product_name }}</h4>
-              <div class="flex items-center gap-4 text-xs text-gray-700">
+            <div class="flex-1 max-md:min-w-0">
+              <h4 class="text-base font-bold text-gray-900 mb-1 max-md:text-sm">{{ order.product_name }}</h4>
+              <div class="flex items-center gap-4 text-xs text-gray-700 max-md:flex-wrap max-md:gap-x-3 max-md:gap-y-1">
                 <span>وزن: <span class="font-semibold">{{ order.weight_kg }} کیلو</span></span>
                 <span>بسته‌بندی: <span class="font-semibold">{{ order.packaging_name }}</span></span>
               </div>
             </div>
 
-            <div class="text-left">
+            <div class="text-left max-md:flex-shrink-0">
               <p class="text-xs text-gray-600 mb-1">وضعیت</p>
               <span :class="getStatusColorBadge(order.status)" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium">
                 {{ getStatusLabel(order.status) }}
@@ -72,7 +72,7 @@
         </div>
 
         <!-- Order Footer -->
-        <div class="flex items-center justify-between pt-4 border-t border-gray-200">
+        <div class="flex items-center justify-between pt-4 border-t border-gray-200 max-md:flex-wrap max-md:gap-2">
           <div class="flex items-center gap-3">
             <button 
               v-if="order.status === 'awaiting_proforma_approval'"
@@ -95,13 +95,13 @@
             </button>
           </div>
           <div class="text-left">
-            <p class="text-xl font-bold text-gray-900">{{ formatPrice(order.total_price) }} تومان</p>
+            <p class="text-xl font-bold text-gray-900 max-md:text-base">{{ formatPrice(order.total_price) }} تومان</p>
           </div>
         </div>
       </div>
 
       <!-- Empty State -->
-      <div v-if="filteredOrders.length === 0" class="bg-white/60 backdrop-blur-xl rounded-3xl p-12 shadow-xl border border-white/40 text-center">
+      <div v-if="filteredOrders.length === 0" class="bg-white/60 backdrop-blur-xl rounded-3xl p-12 shadow-xl border border-white/40 text-center max-md:p-8">
         <svg class="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
         </svg>
@@ -115,10 +115,10 @@
     </div>
 
     <!-- Modal -->
-    <div v-if="showOrderModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" @click.self="closeModal">
-      <div class="bg-white rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl">
+    <div v-if="showOrderModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 max-md:items-end max-md:p-0" @click.self="closeModal">
+      <div class="bg-white rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl max-md:max-h-[92dvh] max-md:rounded-b-none max-md:rounded-t-2xl">
         <!-- Header -->
-        <div class="flex items-center justify-between p-6 border-b">
+        <div class="flex items-center justify-between p-6 border-b max-md:p-4">
           <div>
             <h2 class="text-xl font-bold">جزئیات سفارش</h2>
             <p class="text-sm text-gray-600">{{ selectedOrder?.order_number }}</p>
@@ -131,9 +131,9 @@
         </div>
 
         <!-- Body -->
-        <div class="flex-1 overflow-y-auto p-6 space-y-6">
+        <div class="flex-1 overflow-y-auto p-6 space-y-6 max-md:p-4 max-md:space-y-4">
           <!-- Info -->
-          <div class="grid grid-cols-4 gap-4">
+          <div class="grid grid-cols-4 gap-4 max-md:grid-cols-2 max-md:gap-3">
             <div class="bg-yellow-50 rounded-xl p-4 border border-yellow-200">
               <p class="text-xs text-yellow-700 mb-1 font-medium">محصول</p>
               <p class="font-bold text-sm">{{ selectedOrder?.product_name }}</p>
@@ -153,7 +153,7 @@
           </div>
 
           <!-- Current Status Section -->
-          <div class="bg-gradient-to-br from-yellow-50 to-orange-50 rounded-xl p-6 border border-yellow-200">
+          <div class="bg-gradient-to-br from-yellow-50 to-orange-50 rounded-xl p-6 border border-yellow-200 max-md:p-4 max-md:bg-none max-md:bg-yellow-50">
             <div class="flex items-center gap-3 mb-4">
               <div class="w-10 h-10 bg-yellow-400 rounded-full flex items-center justify-center">
                 <svg class="w-5 h-5 text-gray-900" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -178,13 +178,13 @@
             </div>
 
           <!-- Stage 2: Upload -->
-          <div v-if="selectedOrder?.status === 'awaiting_proforma_approval'" class="bg-purple-50 rounded-xl p-6 border-2 border-purple-200">
+          <div v-if="selectedOrder?.status === 'awaiting_proforma_approval'" class="bg-purple-50 rounded-xl p-6 border-2 border-purple-200 max-md:p-4">
             <h3 class="text-sm font-bold mb-4">تایید پیش‌فاکتور</h3>
             
             <!-- Download -->
             <div class="mb-4" v-if="proformaFile">
               <h4 class="text-sm font-medium mb-3">پیش‌فاکتور صادر شده</h4>
-              <div class="flex items-center justify-between p-4 bg-white border-2 border-purple-200 rounded-lg">
+              <div class="flex items-center justify-between p-4 bg-white border-2 border-purple-200 rounded-lg max-md:p-3 max-md:gap-2">
                 <div class="flex items-center gap-3">
                   <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
                     <svg class="w-6 h-6 text-red-600" fill="currentColor" viewBox="0 0 20 20">
@@ -208,7 +208,7 @@
             <!-- Upload -->
             <div>
               <h4 class="text-sm font-medium mb-3">آپلود امضا شده</h4>
-              <div @click="triggerFileUpload" class="border-2 border-dashed border-purple-300 rounded-lg p-8 text-center bg-white hover:bg-purple-50 cursor-pointer">
+              <div @click="triggerFileUpload" class="border-2 border-dashed border-purple-300 rounded-lg p-8 text-center bg-white hover:bg-purple-50 cursor-pointer max-md:p-5">
                 <svg class="w-12 h-12 text-purple-600 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                 </svg>
@@ -227,7 +227,7 @@
             </div>
 
           <!-- Stage 4: Awaiting Loading -->
-          <div v-if="selectedOrder?.status === 'awaiting_loading'" class="bg-blue-50 rounded-xl p-6 border-2 border-blue-200">
+          <div v-if="selectedOrder?.status === 'awaiting_loading'" class="bg-blue-50 rounded-xl p-6 border-2 border-blue-200 max-md:p-4">
             <div class="flex items-center gap-3 mb-4">
               <span class="flex items-center justify-center w-8 h-8 rounded-full bg-blue-400 text-white text-sm font-bold">4</span>
               <h3 class="text-sm font-bold text-gray-900">در انتظار بارگیری</h3>
@@ -247,7 +247,7 @@
 
           <!-- 🆕 Driver Info Display -->
           <div v-if="selectedOrder?.driver_info && (selectedOrder?.status === 'loading_complete' || selectedOrder?.status === 'delivered')" 
-               class="bg-indigo-50 rounded-xl p-6 border-2 border-indigo-200">
+               class="bg-indigo-50 rounded-xl p-6 border-2 border-indigo-200 max-md:p-4">
             <div class="flex items-center gap-3 mb-4">
               <span class="flex items-center justify-center w-8 h-8 rounded-full bg-indigo-400 text-white text-sm font-bold">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -292,7 +292,7 @@
         </div>
 
         <!-- Footer -->
-        <div class="p-6 border-t">
+        <div class="p-6 border-t max-md:p-4 max-md:pb-[max(1rem,env(safe-area-inset-bottom))]">
           <button @click="closeModal" class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg hover:bg-gray-100 font-bold">
             بستن
           </button>

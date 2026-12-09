@@ -20,7 +20,9 @@ export const buttonVariants = cva(
         default:
           'btn-sweep [--btn-accent:var(--primary)] [--btn-hover-fg:var(--primary-foreground)]',
         destructive:
-          'btn-sweep text-destructive [--btn-accent:var(--destructive)] [--btn-hover-fg:#fff] focus-visible:ring-destructive/40',
+          // text-destructive is a utility, so it beats .btn-sweep:hover (components layer): without the explicit hover/focus
+          // colours the label stayed red on the red fill and vanished.
+          'btn-sweep text-destructive hover:text-white focus-visible:text-white [--btn-accent:var(--destructive)] [--btn-hover-fg:#fff] focus-visible:ring-destructive/40',
         outline:
           'btn-sweep [--btn-accent:var(--border)] [--btn-hover-fg:var(--foreground)] [--btn-fill:var(--accent)]',
         secondary:

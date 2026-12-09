@@ -1,11 +1,11 @@
 <template>
-  <div class="h-full overflow-y-auto custom-scrollbar pb-6 font-iranyekan" dir="rtl">
-    <div class="grid grid-cols-12 gap-4">
+  <div class="h-full overflow-y-auto custom-scrollbar pb-6 font-iranyekan m-pad-nav" dir="rtl">
+    <div class="grid grid-cols-12 gap-4 max-md:grid-cols-1 max-md:gap-3">
       <!-- Left Column - Profile & Account -->
-      <div class="col-span-8 space-y-4">
+      <div class="col-span-8 space-y-4 max-md:col-span-1 max-md:space-y-3">
         <!-- Profile Card -->
-        <div class="bg-white/60 backdrop-blur-xl rounded-3xl p-6 shadow-xl border border-white/40">
-          <div class="flex items-center justify-between mb-6">
+        <div class="bg-white/60 backdrop-blur-xl rounded-3xl p-6 shadow-xl border border-white/40 max-md:p-4">
+          <div class="flex items-center justify-between mb-6 max-md:mb-4">
             <h3 class="text-lg font-bold text-gray-900">اطلاعات پروفایل</h3>
             <button v-if="!editingProfile" @click="editingProfile = true" class="text-sm text-yellow-600 hover:text-yellow-700 font-semibold transition-colors">
               ویرایش
@@ -15,11 +15,11 @@
             </button>
           </div>
 
-          <div class="flex items-center gap-6 mb-6">
+          <div class="flex items-center gap-6 mb-6 max-md:gap-4 max-md:mb-4">
             <!-- Profile Picture -->
             <div class="relative">
-              <img v-if="profileImageUrl" :src="profileImageUrl" alt="Profile" class="w-24 h-24 rounded-2xl object-cover shadow-lg">
-              <div v-else class="w-24 h-24 bg-gradient-to-br from-yellow-300 to-yellow-500 rounded-2xl flex items-center justify-center shadow-lg">
+              <img v-if="profileImageUrl" :src="profileImageUrl" alt="Profile" class="w-24 h-24 rounded-2xl object-cover shadow-lg max-md:w-20 max-md:h-20">
+              <div v-else class="w-24 h-24 bg-gradient-to-br from-yellow-300 to-yellow-500 rounded-2xl flex items-center justify-center shadow-lg max-md:w-20 max-md:h-20 max-md:bg-none max-md:bg-yellow-400">
                 <svg class="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                 </svg>
@@ -32,14 +32,14 @@
               <input ref="fileInput" type="file" accept="image/*" @change="handleProfileImageChange" class="hidden">
             </div>
             
-            <div class="flex-1">
-              <p class="text-lg font-bold text-gray-900">{{ formData.first_name }} {{ formData.last_name }}</p>
-              <p class="text-sm text-gray-600">{{ formData.email }}</p>
+            <div class="flex-1 max-md:min-w-0">
+              <p class="text-lg font-bold text-gray-900 max-md:text-base">{{ formData.first_name }} {{ formData.last_name }}</p>
+              <p class="text-sm text-gray-600 max-md:break-all">{{ formData.email }}</p>
               <p class="text-xs text-gray-500 mt-2">شرکت: {{ formData.company_name || 'وارد نشده' }}</p>
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-4">
+          <div class="grid grid-cols-2 gap-4 max-md:grid-cols-1 max-md:gap-3">
             <div class="bg-white/40 rounded-2xl p-4">
               <label class="text-xs text-gray-600 block mb-2">نام</label>
               <input v-model="formData.first_name" type="text" :disabled="!editingProfile" class="w-full px-3 py-2 rounded-lg border border-gray-200 focus:border-yellow-400 focus:outline-none text-gray-900 font-semibold bg-white/80 disabled:opacity-60">
@@ -56,11 +56,11 @@
               <label class="text-xs text-gray-600 block mb-2">شناسه اقتصادی</label>
               <input v-model="formData.economic_code" type="text" :disabled="!editingProfile" class="w-full px-3 py-2 rounded-lg border border-gray-200 focus:border-yellow-400 focus:outline-none text-gray-900 font-semibold bg-white/80 disabled:opacity-60" placeholder="مثال: 14006412345">
             </div>
-            <div class="bg-white/40 rounded-2xl p-4 col-span-2">
+            <div class="bg-white/40 rounded-2xl p-4 col-span-2 max-md:col-span-1">
               <label class="text-xs text-gray-600 block mb-2">آدرس ایمیل</label>
               <input v-model="formData.email" type="email" :disabled="!editingProfile" class="w-full px-3 py-2 rounded-lg border border-gray-200 focus:border-yellow-400 focus:outline-none text-gray-900 font-semibold bg-white/80 disabled:opacity-60">
             </div>
-            <div class="bg-white/40 rounded-2xl p-4 col-span-2">
+            <div class="bg-white/40 rounded-2xl p-4 col-span-2 max-md:col-span-1">
               <label class="text-xs text-gray-600 block mb-2">شماره تماس</label>
               <input v-model="formData.phone" type="tel" :disabled="!editingProfile" class="w-full px-3 py-2 rounded-lg border border-gray-200 focus:border-yellow-400 focus:outline-none text-gray-900 font-semibold bg-white/80 disabled:opacity-60">
             </div>
@@ -72,7 +72,7 @@
         </div>
 
         <!-- Security Card -->
-        <div class="bg-white/60 backdrop-blur-xl rounded-3xl p-6 shadow-xl border border-white/40">
+        <div class="bg-white/60 backdrop-blur-xl rounded-3xl p-6 shadow-xl border border-white/40 max-md:p-4">
           <h3 class="text-lg font-bold text-gray-900 mb-6">تنظیمات امنیتی</h3>
 
           <!-- Change Username -->
@@ -85,7 +85,7 @@
             <button v-if="!editingUsername" @click="editingUsername = true" class="bg-gray-900 hover:bg-gray-800 text-white px-6 py-2.5 rounded-full font-semibold text-sm transition-all hover:scale-105">
               تغییر نام کاربری
             </button>
-            <div v-else class="flex gap-2">
+            <div v-else class="flex gap-2 max-md:flex-wrap">
               <button @click="saveUsername" :disabled="savingUsername" class="bg-yellow-400 hover:bg-yellow-500 disabled:opacity-50 text-gray-900 px-6 py-2.5 rounded-full font-semibold text-sm transition-all hover:scale-105">
                 {{ savingUsername ? 'در حال ذخیره...' : 'ذخیره' }}
               </button>
@@ -112,12 +112,12 @@
                 <input v-model="passwordForm.confirm" type="password" placeholder="••••••••" class="w-full px-3 py-2 rounded-lg border border-gray-200 focus:border-yellow-400 focus:outline-none text-gray-900 bg-white/80">
               </div>
             </div>
-            <div v-if="!editingPassword" class="flex gap-2">
+            <div v-if="!editingPassword" class="flex gap-2 max-md:flex-wrap">
               <button @click="editingPassword = true" class="bg-yellow-400 hover:bg-yellow-500 text-gray-900 px-6 py-2.5 rounded-full font-semibold text-sm transition-all hover:scale-105 shadow-lg">
                 تغییر رمز عبور
               </button>
             </div>
-            <div v-else class="flex gap-2">
+            <div v-else class="flex gap-2 max-md:flex-wrap">
               <button @click="savePassword" :disabled="savingPassword" class="bg-yellow-400 hover:bg-yellow-500 disabled:opacity-50 text-gray-900 px-6 py-2.5 rounded-full font-semibold text-sm transition-all hover:scale-105 shadow-lg">
                 {{ savingPassword ? 'در حال به‌روزرسانی...' : 'بروزرسانی رمز عبور' }}
               </button>
@@ -129,12 +129,12 @@
 
           <!-- Two-Factor Authentication -->
           <div>
-            <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center justify-between mb-4 max-md:gap-3">
               <div>
                 <h4 class="text-base font-semibold text-gray-900">احراز هویت دو مرحله‌ای</h4>
                 <p class="text-xs text-gray-600 mt-1">یک لایه امنیتی اضافی به حساب خود اضافه کنید</p>
               </div>
-              <button class="bg-green-500 hover:bg-green-600 text-white px-5 py-2 rounded-full text-sm font-semibold transition-all hover:scale-105">
+              <button class="bg-green-500 hover:bg-green-600 text-white px-5 py-2 rounded-full text-sm font-semibold transition-all hover:scale-105 max-md:flex-shrink-0">
                 فعال‌سازی
               </button>
             </div>
@@ -143,9 +143,9 @@
       </div>
 
       <!-- Right Column - Addresses -->
-      <div class="col-span-4 space-y-4">
+      <div class="col-span-4 space-y-4 max-md:col-span-1 max-md:space-y-3">
         <!-- Main Office Address -->
-        <div class="bg-white/60 backdrop-blur-xl rounded-3xl p-6 shadow-xl border border-white/40">
+        <div class="bg-white/60 backdrop-blur-xl rounded-3xl p-6 shadow-xl border border-white/40 max-md:p-4">
           <div class="flex items-center justify-between mb-4">
             <h3 class="text-base font-bold text-gray-900">دفتر مرکزی</h3>
             <button v-if="!editingOffice" @click="editingOffice = true" class="text-sm text-yellow-600 hover:text-yellow-700 font-semibold">ویرایش</button>
@@ -169,7 +169,7 @@
               <label class="text-xs text-gray-600 block mb-2">تلفن</label>
               <input v-model="formData.office_phone" type="tel" class="w-full px-3 py-2 rounded-lg border border-gray-200 focus:border-yellow-400 focus:outline-none text-gray-900 font-semibold bg-white/80">
             </div>
-            <div class="flex gap-2">
+            <div class="flex gap-2 max-md:flex-wrap">
               <button @click="saveOffice" :disabled="savingAddress" class="bg-yellow-400 hover:bg-yellow-500 disabled:opacity-50 text-gray-900 px-6 py-2.5 rounded-full font-semibold text-sm transition-all hover:scale-105">
                 {{ savingAddress ? 'در حال ذخیره...' : 'ذخیره' }}
               </button>
@@ -185,7 +185,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
-              <div>
+              <div class="max-md:min-w-0">
                 <p class="text-xs text-gray-600 mb-1">آدرس</p>
                 <p class="text-sm font-semibold text-gray-900">{{ formData.office_address || 'وارد نشده' }}</p>
               </div>
@@ -221,7 +221,7 @@
         </div>
 
         <!-- Factory Address -->
-        <div class="bg-white/60 backdrop-blur-xl rounded-3xl p-6 shadow-xl border border-white/40">
+        <div class="bg-white/60 backdrop-blur-xl rounded-3xl p-6 shadow-xl border border-white/40 max-md:p-4">
           <div class="flex items-center justify-between mb-4">
             <h3 class="text-base font-bold text-gray-900">آدرس کارخانه</h3>
             <button v-if="!editingFactory" @click="editingFactory = true" class="text-sm text-yellow-600 hover:text-yellow-700 font-semibold">ویرایش</button>
@@ -245,7 +245,7 @@
               <label class="text-xs text-gray-600 block mb-2">تلفن</label>
               <input v-model="formData.factory_phone" type="tel" class="w-full px-3 py-2 rounded-lg border border-gray-200 focus:border-yellow-400 focus:outline-none text-gray-900 font-semibold bg-white/80">
             </div>
-            <div class="flex gap-2">
+            <div class="flex gap-2 max-md:flex-wrap">
               <button @click="saveFactory" :disabled="savingFactory" class="bg-yellow-400 hover:bg-yellow-500 disabled:opacity-50 text-gray-900 px-6 py-2.5 rounded-full font-semibold text-sm transition-all hover:scale-105">
                 {{ savingFactory ? 'در حال ذخیره...' : 'ذخیره' }}
               </button>
@@ -261,7 +261,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
-              <div>
+              <div class="max-md:min-w-0">
                 <p class="text-xs text-gray-600 mb-1">آدرس</p>
                 <p class="text-sm font-semibold text-gray-900">{{ formData.factory_address || 'وارد نشده' }}</p>
               </div>

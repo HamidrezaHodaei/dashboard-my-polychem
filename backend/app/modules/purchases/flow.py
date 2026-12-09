@@ -721,12 +721,6 @@ def manager_decide(actor: User, request_id: int, item_id: int, body: ManagerDeci
         it.selected_quote_id, it.manager_note = q.id, body.note
         it.approved_at, it.approved_by_name, it.status_note = _now(), who, None
         it.item_status = IS.IN_FINANCE
-        if it.delivery_due_date is None:   # default موعد تحویل: the quotation's delivery time, else the SLA deadline
-            if q.delivery_days:
-                it.delivery_due_date = tehran_today() + timedelta(days=int(q.delivery_days))
-            else:
-                t = timing(req, it, sla_map(), _now())
-                it.delivery_due_date = to_tehran(datetime.fromisoformat(t["deadline_iso"])).date() if t else None
         _ev(req, actor, item=it, kind="ITEM", from_status=IS.AWAITING_APPROVAL, to_status=IS.IN_FINANCE,
             note=f"تایید مدیر: {q.supplier_name}")
         _audit(actor, req, "manager_approve", {"item_id": it.id, "quote_id": q.id, "supplier": q.supplier_name,
@@ -895,17 +889,9 @@ def set_delivery_due(actor: User, request_id: int, item_id: int, due: str | None
     S.require(actor, "procure")
     req = _load(request_id)
     it = _item(req, item_id)
-    S._need(it.item_status in FOLLOWABLE, "موعد تحویل فقط برای کالای تاییدشده و تحویل‌نشده قابل ثبت است.", "due_date")
-    d = S._date(due, "due_date", label="موعد تحویل")
-    S._need(d is not None, "موعد تحویل را وارد کنید.", "due_date")
-    old = it.delivery_due_date
-    if old != d:
-        it.delivery_due_date = d
-        reminders.reset_item(it.id)   # the reminder program restarts from the new date
-        _ev(req, actor, item=it, kind="ITEM", note=f"تغییر موعد تحویل: {format_jalali(old) if old else '—'} ← {format_jalali(d)}")
-        _audit(actor, req, "delivery_due_changed", {"item_id": it.id, "from": _d(old), "to": _d(d)}, ip)
-    db.session.commit()
-    return _load(req.id)
+    # موعد تحویل = the SLA deadline (registration + the priority's allowed time); یادآوری reads exactly that,
+    # so there is no separately editable date. Change the item's priority or the SLA settings instead.
+    raise ConflictError("موعد تحویل از مهلت مجاز اولویت کالا محاسبه می‌شود و جداگانه قابل تغییر نیست.")
 
 
 def set_responsible(actor: User, request_id: int, item_id: int, user_id: int | None, ip: str | None) -> PurchaseRequest:
@@ -1094,7 +1080,7 @@ def item_dict(actor: User, req: PurchaseRequest, it: PurchaseItem, sla: dict, no
         "quotes_count": len(it.quotes),
         "approved_at": _stamp(it.approved_at), "approved_by_name": it.approved_by_name, "manager_note": it.manager_note,
         "paid_at": _stamp(it.paid_at), "shipped_at": _stamp(it.shipped_at), "delivered_at": _stamp(it.delivered_at),
-        "delivery_due_date": _d(it.delivery_due_date), "delivery_due_date_jalali": _j(it.delivery_due_date),
+        "delivery_due_date": _d(reminders.due_date_for(req, it, sla)), "delivery_due_date_jalali": _j(reminders.due_date_for(req, it, sla)),
         "responsible_user_id": it.responsible_user_id,
         "delivered_quantity": S.num(it.delivered_quantity or 0), "remaining_quantity": reminders.remaining_qty(it),
         "last_followup_at": _stamp(it.last_followup_at), "last_followup_note": it.last_followup_note,

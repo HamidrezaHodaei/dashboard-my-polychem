@@ -40,6 +40,7 @@
             <Button v-if="a.can_submit" class="gap-2" @click="doSubmit"><Icon name="lucide:send" class="size-4" /> ثبت نهایی و ارسال برای تایید</Button>
             <Button v-if="a.can_approve" class="gap-2" @click="openReason('approve')"><Icon name="lucide:check-circle-2" class="size-4" /> تایید</Button>
             <Button v-if="a.can_reject" variant="destructive" class="gap-2" @click="openReason('reject')"><Icon name="lucide:x-circle" class="size-4" /> رد</Button>
+            <Button v-if="a.can_return" variant="outline" class="gap-2" @click="openReason('return')"><Icon name="lucide:undo-2" class="size-4" /> برگشت برای اصلاح</Button>
             <Button v-if="a.can_hold" variant="outline" class="gap-2" @click="openReason('hold')"><Icon name="lucide:pause-circle" class="size-4" /> توقف موقت</Button>
             <Button v-if="a.can_resume" variant="outline" class="gap-2" @click="openReason('resume')"><Icon name="lucide:play-circle" class="size-4" /> ازسرگیری</Button>
             <Button v-if="a.can_dispatch" class="gap-2" @click="dispatchOpen = true"><Icon name="lucide:truck" class="size-4" /> ثبت اطلاعات ارسال («ارسال‌شده»)</Button>
@@ -72,6 +73,7 @@
           </template>
         </ol>
         <p v-if="d.reject_reason" class="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"><b>دلیل رد:</b> {{ d.reject_reason }}</p>
+        <p v-if="d.hold_reason && d.status === 'DRAFT'" class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm dark:bg-amber-950/30"><b>برگشت برای اصلاح:</b> {{ d.hold_reason }}</p>
         <p v-if="d.hold_reason && d.status === 'ON_HOLD'" class="rounded-lg border border-orange-300 bg-orange-50 p-3 text-sm dark:bg-orange-950/30"><b>دلیل توقف:</b> {{ d.hold_reason }}</p>
         <p v-if="d.cancel_reason" class="rounded-lg border bg-muted/40 p-3 text-sm"><b>دلیل لغو:</b> {{ d.cancel_reason }}</p>
       </Card>
@@ -436,6 +438,7 @@ const reasonAction = ref('')
 const REASONS: Record<string, { title: string, description?: string, label: string, required: boolean, confirm: string, tone: 'danger' | 'default', ok: string }> = {
   approve: { title: 'تایید درخواست', description: 'پس از تایید، ثبت اطلاعات ارسال فعال می‌شود و یادآوری روزانهٔ ارسال برای کارشناس مسئول شروع می‌شود.', label: 'توضیحات (اختیاری)', required: false, confirm: 'تایید درخواست', tone: 'default', ok: 'درخواست تایید شد.' },
   reject: { title: 'رد درخواست', description: 'دلیل رد برای ثبت‌کننده نمایش داده می‌شود.', label: 'دلیل رد', required: true, confirm: 'رد درخواست', tone: 'danger', ok: 'درخواست رد شد.' },
+  return: { title: 'برگشت برای اصلاح', description: 'درخواست به ثبت‌کننده برگردانده می‌شود تا اصلاح و دوباره ارسال کند. دلیل برای او نمایش داده می‌شود.', label: 'موارد نیازمند اصلاح', required: true, confirm: 'برگشت برای اصلاح', tone: 'default', ok: 'درخواست برای اصلاح برگشت داده شد.' },
   hold: { title: 'توقف موقت درخواست', label: 'دلیل توقف', required: true, confirm: 'توقف', tone: 'default', ok: 'درخواست متوقف شد.' },
   resume: { title: 'ازسرگیری درخواست', description: 'درخواست دوباره به صف بررسی برمی‌گردد.', label: 'توضیحات (اختیاری)', required: false, confirm: 'ازسرگیری', tone: 'default', ok: 'درخواست ازسر گرفته شد.' },
   complete: { title: 'تکمیل درخواست', description: 'نمونه مورد تایید مشتری بوده است.', label: 'توضیحات (اختیاری)', required: false, confirm: 'تکمیل', tone: 'default', ok: 'درخواست تکمیل شد.' },

@@ -1,14 +1,16 @@
 """
 Delivery-countdown reminders (procurement) -- ONE reminder program per goods ITEM, not per request.
 
-Active item   : approved by the manager and not yet fully delivered (IN_FINANCE / PAID / SHIPPING), with a
-                `delivery_due_date`. Fully delivered, cancelled and returned items drop out by themselves.
+Active item   : approved by the manager and not yet fully delivered (IN_FINANCE / PAID / SHIPPING).
+                Fully delivered, cancelled and returned items drop out by themselves.
+Due date      : the SLA deadline shown as «موعد تحویل» on the item (registration moment + allowed time of the
+                item's priority) -- see `due_date_for()`. The stored `delivery_due_date` column is NOT read.
 Program       : `offsets` days before the due date (default 10, 5, 3, 2, 1, 0), then every `overdue_every_days`
                 while overdue. Time = Asia/Tehran; the cron may run any number of times a day.
 Idempotent    : each (item, stage, user) is written to `purchase_reminder_log` (unique key) in the same transaction
                 as its notification, so a second run creates nothing new. A missed day is caught up once: the
                 tightest offset already crossed is sent if it was never sent.
-Changes       : a new due date clears the item's log (the program restarts from the new date); a new responsible
+Changes       : a new responsible
                 user has no log rows, so they receive the current stage on the next run; delivery / cancel / leaving
                 the supply flow simply make the item inactive.
 Recipients    : the item's responsible user (everyone with `procure` while nobody is assigned) + the extra users of
@@ -121,12 +123,22 @@ def _recipients(item: PurchaseItem, cfg: PurchaseReminderConfig, days_left: int)
     return [u for u in dict.fromkeys(ids) if u in active]
 
 
+def due_date_for(req: PurchaseRequest, item: PurchaseItem, sla: dict | None = None) -> date | None:
+    """The item's «موعد تحویل» as a Tehran calendar date: exactly the SLA deadline the item page shows
+    (registration moment + allowed time of the item's priority). Single source of truth for the reminders."""
+    from app.modules.purchases import flow  # lazy: flow imports this module
+
+    t = flow.timing(req, item, sla if sla is not None else flow.sla_map(), flow._now())
+    if not t:
+        return None
+    return to_tehran(datetime.fromisoformat(t["deadline_iso"])).date()
+
+
 def active_items(today: date):
     return (
         db.session.query(PurchaseItem, PurchaseRequest)
         .join(PurchaseRequest, PurchaseRequest.id == PurchaseItem.request_id)
-        .filter(PurchaseRequest.deleted_at.is_(None), PurchaseItem.item_status.in_(ACTIVE),
-                PurchaseItem.delivery_due_date.isnot(None))
+        .filter(PurchaseRequest.deleted_at.is_(None), PurchaseItem.item_status.in_(ACTIVE))
         .all()
     )
 
@@ -143,11 +155,16 @@ def run(*, now: datetime | None = None, respect_hour: bool = False) -> dict:
         stats["skipped"] = "before_run_hour"
         return stats
     today = local.date()
+    from app.modules.purchases import flow
+    sla = flow.sla_map()
     for item, req in active_items(today):
         if remaining_qty(item) <= 0:
             continue
+        due = due_date_for(req, item, sla)
+        if due is None:
+            continue
         stats["items"] += 1
-        days_left = (item.delivery_due_date - today).days
+        days_left = (due - today).days
         key = stage_for(days_left, cfg)
         if key is None:
             continue
@@ -164,7 +181,7 @@ def run(*, now: datetime | None = None, respect_hour: bool = False) -> dict:
                                              link=f"/procurement/purchases/flow/{req.id}")
                     db.session.add(PurchaseReminderLog(item_id=item.id, stage_key=key, user_id=uid,
                                                        notification_id=getattr(n, "id", None),
-                                                       due_date=item.delivery_due_date))
+                                                       due_date=due))
                     db.session.flush()
                 stats["sent"] += 1
             except IntegrityError:  # a concurrent run won the race: the unique key did its job
@@ -176,7 +193,7 @@ def run(*, now: datetime | None = None, respect_hour: bool = False) -> dict:
 
 
 def reset_item(item_id: int) -> None:
-    """The due date changed: restart this item's program from the new date."""
+    """Restart this item's reminder program (clears its log)."""
     db.session.query(PurchaseReminderLog).filter(PurchaseReminderLog.item_id == item_id).delete()
 
 
@@ -186,20 +203,25 @@ def dashboard_rows(actor: User) -> list[dict]:
     sees_all = S.can(actor, "settings") or S.can(actor, "manager")
     S._need(sees_all or S.can(actor, "procure"), "دسترسی به یادآوری موعد تحویل ندارید.", "permission")
     today = tehran_now().date()
+    from app.modules.purchases import flow
+    sla = flow.sla_map()
     rows = []
     for item, req in active_items(today):
         if remaining_qty(item) <= 0:
             continue
         if not sees_all and item.responsible_user_id not in (None, actor.id):
             continue
-        days_left = (item.delivery_due_date - today).days
+        due = due_date_for(req, item, sla)
+        if due is None:
+            continue
+        days_left = (due - today).days
         who = db.session.get(User, item.responsible_user_id) if item.responsible_user_id else None
         rows.append({
             "item_id": item.id, "request_id": req.id, "request_no": req.request_no, "item_name": item.name,
             "quantity": S.num(item.quantity), "unit": item.unit,
             "delivered_quantity": S.num(item.delivered_quantity or 0), "remaining_quantity": remaining_qty(item),
             "requested_at": format_jalali(to_tehran(req.submitted_at or req.created_at).date()),
-            "due_date": item.delivery_due_date.isoformat(), "due_date_jalali": format_jalali(item.delivery_due_date),
+            "due_date": due.isoformat(), "due_date_jalali": format_jalali(due),
             "days_left": days_left, "band": band(days_left),
             "status": item.item_status.value, "status_label": L.ITEM_STATUS[item.item_status.value],
             "responsible_id": item.responsible_user_id, "responsible_name": who.full_name if who else None,

@@ -321,6 +321,10 @@ class MatrixModule:
     def actions(self) -> tuple[str, ...]:
         return MATRIX_ACTIONS + self.extra_actions
 
+    def permission_key(self, action: str) -> str:
+        """The registry permission key behind one cell of this row: `<module>.<resource>.<action>`."""
+        return f"{self.key}.{action}"
+
 
 MATRIX_MODULES: tuple[MatrixModule, ...] = (
     MatrixModule("core.user", "Users"),

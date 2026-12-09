@@ -1,23 +1,23 @@
 <template>
 <div class="flex h-full font-sans" dir="rtl">
     <!-- Main Content -->
-    <div class="flex-1 flex flex-col p-8 overflow-y-auto custom-scrollbar">
+    <div class="flex-1 flex flex-col p-8 overflow-y-auto custom-scrollbar max-md:p-3 m-pad-nav">
       <!-- Main Form Container -->
-      <div class="flex gap-8 flex-1">
+      <div class="flex gap-8 flex-1 max-md:flex-col max-md:gap-3 max-md:flex-none">
         <!-- Left Section - Form -->
-        <div class="flex-1 space-y-6">
+        <div class="flex-1 space-y-6 max-md:flex-none max-md:space-y-3">
           <!-- Category Section -->
-          <div class="bg-white/60 backdrop-blur-xl rounded-3xl p-8 shadow-xl border border-white/40">
+          <div class="bg-white/60 backdrop-blur-xl rounded-3xl p-8 shadow-xl border border-white/40 max-md:p-4">
             <label class="text-sm font-bold text-gray-900 mb-4 block">
               دسته‌بندی / بخش <span class="text-red-500">*</span>
             </label>
-            <div class="grid grid-cols-3 gap-4">
+            <div class="grid grid-cols-3 gap-4 max-md:grid-cols-2 max-md:gap-2">
               <button 
                 v-for="category in categories"
                 :key="category.value"
                 @click="ticketData.category = category.value"
                 :class="[
-                  'py-4 px-4 rounded-2xl font-bold text-sm transition-all duration-300 border-2',
+                  'py-4 px-4 rounded-2xl font-bold text-sm transition-all duration-300 border-2 max-md:py-3 max-md:px-2',
                   ticketData.category === category.value
                     ? 'bg-yellow-400 text-gray-900 border-yellow-500 shadow-lg scale-105'
                     : 'bg-white/40 text-gray-700 border-transparent hover:bg-white/60'
@@ -29,8 +29,8 @@
           </div>
 
           <!-- Ticket Details Section -->
-          <div class="bg-white/60 backdrop-blur-xl rounded-3xl p-8 shadow-xl border border-white/40 relative z-10">
-            <h3 class="text-lg font-bold text-gray-900 mb-6">جزئیات درخواست</h3>
+          <div class="bg-white/60 backdrop-blur-xl rounded-3xl p-8 shadow-xl border border-white/40 relative z-10 max-md:p-4">
+            <h3 class="text-lg font-bold text-gray-900 mb-6 max-md:mb-4">جزئیات درخواست</h3>
             <div class="space-y-5">
               <!-- Ticket Title -->
               <div>
@@ -93,7 +93,7 @@
           </div>
 
           <!-- Message Section -->
-          <div class="bg-white/60 backdrop-blur-xl rounded-3xl p-8 shadow-xl border border-white/40 relative z-0">
+          <div class="bg-white/60 backdrop-blur-xl rounded-3xl p-8 shadow-xl border border-white/40 relative z-0 max-md:p-4">
             <label class="text-sm font-bold text-gray-900 mb-4 block">
               پیام <span class="text-red-500">*</span>
             </label>
@@ -123,14 +123,14 @@
         </div>
 
         <!-- Right Section - Upload & Info -->
-        <div class="flex-1 space-y-6 flex flex-col">
+        <div class="flex-1 space-y-6 flex flex-col max-md:flex-none max-md:space-y-3">
           <!-- Upload Area -->
           <div 
             @dragover.prevent="isDragging = true"
             @dragleave.prevent="isDragging = false"
             @drop.prevent="handleDrop"
             :class="[
-              'bg-white/60 backdrop-blur-xl rounded-3xl p-8 shadow-xl border-2 border-dashed transition-all duration-300 relative z-0',
+              'bg-white/60 backdrop-blur-xl rounded-3xl p-8 shadow-xl border-2 border-dashed transition-all duration-300 relative z-0 max-md:p-4',
               isDragging 
                 ? 'border-yellow-400 bg-yellow-50/40' 
                 : 'border-white/40 hover:border-yellow-300'
@@ -160,7 +160,7 @@
           </div>
 
           <!-- Uploaded Files -->
-          <div class="bg-white/60 backdrop-blur-xl rounded-3xl p-6 shadow-xl border border-white/40 relative z-0 flex-1">
+          <div class="bg-white/60 backdrop-blur-xl rounded-3xl p-6 shadow-xl border border-white/40 relative z-0 flex-1 max-md:p-4 max-md:flex-none">
             <h3 class="text-sm font-bold text-gray-900 mb-4">فایل‌های انتخاب شده</h3>
             <div class="space-y-3">
               <div v-for="(file, idx) in uploadedFiles" :key="idx" class="flex items-center justify-between p-3 bg-white/40 rounded-xl hover:bg-white/60 transition-colors">
@@ -188,7 +188,7 @@
           </div>
 
           <!-- Quick Support Card -->
-          <div class="bg-gradient-to-br from-yellow-400 to-yellow-300 rounded-3xl p-6 shadow-2xl text-gray-900 border border-yellow-300 relative z-0">
+          <div class="bg-gradient-to-br from-yellow-400 to-yellow-300 rounded-3xl p-6 shadow-2xl text-gray-900 border border-yellow-300 relative z-0 max-md:p-4 max-md:bg-none max-md:bg-yellow-400">
             <div class="flex items-start gap-3 mb-1">
               <div class="w-12 h-12 bg-white/60 backdrop-blur-xl rounded-full flex items-center justify-center flex-shrink-0">
                 <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -214,11 +214,11 @@
       </div>
 
       <!-- Divider -->
-      <div class="my-8 border-t-2 border-white/40"></div>
+      <div class="my-8 border-t-2 border-white/40 max-md:my-4"></div>
 
       <!-- My Tickets Section -  FIX: Proper scrolling container -->
-      <div class="mt-8 mb-8 flex flex-col max-h-[700px]">
-        <h2 class="text-2xl font-bold text-gray-900 mb-6 flex-shrink-0">درخواست‌های شما</h2>
+      <div class="mt-8 mb-8 flex flex-col max-h-[700px] max-md:mt-2 max-md:mb-2 max-md:max-h-none">
+        <h2 class="text-2xl font-bold text-gray-900 mb-6 flex-shrink-0 max-md:text-xl max-md:mb-3">درخواست‌های شما</h2>
 
         <!-- Loading State -->
         <div v-if="loadingTickets" class="flex items-center justify-center py-12">
@@ -235,23 +235,23 @@
         </div>
 
         <!--  FIX: Tickets Grid - separate scrolling from ticket details -->
-        <div v-else class="flex-1 overflow-y-auto custom-scrollbar pr-2">
+        <div v-else class="flex-1 overflow-y-auto custom-scrollbar pr-2 max-md:overflow-visible max-md:pr-0 max-md:flex-none">
           <div class="space-y-4 pb-4">
             <div 
               v-for="ticket in myTickets"
               :key="ticket.id"
-              class="bg-white/60 backdrop-blur-xl rounded-3xl p-6 shadow-lg border border-white/40 hover:border-yellow-300 hover:shadow-xl transition-all"
+              class="bg-white/60 backdrop-blur-xl rounded-3xl p-6 shadow-lg border border-white/40 hover:border-yellow-300 hover:shadow-xl transition-all max-md:p-4"
             >
             <!-- Ticket Header -->
-            <div class="flex items-start justify-between mb-4">
+            <div class="flex items-start justify-between mb-4 max-md:flex-col max-md:gap-2">
               <div class="flex-1">
-                <div class="flex items-center gap-3 mb-2">
-                  <h3 class="text-lg font-bold text-gray-900">{{ ticket.title }}</h3>
+                <div class="flex items-center gap-3 mb-2 max-md:flex-wrap max-md:gap-x-2">
+                  <h3 class="text-lg font-bold text-gray-900 max-md:text-base">{{ ticket.title }}</h3>
                   <span class="text-sm text-gray-500">#{{ ticket.ticket_number }}</span>
                 </div>
                 <p class="text-sm text-gray-600">{{ getCategoryLabel(ticket.category) }}</p>
               </div>
-              <div class="flex items-center gap-3">
+              <div class="flex items-center gap-3 max-md:flex-wrap max-md:gap-2">
                 <span :class="getStatusBadgeClass(ticket.status)" class="px-3 py-1 rounded-full text-xs font-semibold">
                   {{ getStatusLabel(ticket.status) }}
                 </span>
@@ -275,7 +275,7 @@
               leave-active-class="transition duration-150 ease-in"
               leave-from-class="opacity-100 translate-y-0"
               leave-to-class="opacity-0 -translate-y-2">
-              <div v-if="expandedTicketId === ticket.id" class="mt-6 pt-6 border-t border-white/40 space-y-4" @click.stop>
+              <div v-if="expandedTicketId === ticket.id" class="mt-6 pt-6 border-t border-white/40 space-y-4 max-md:mt-4 max-md:pt-4" @click.stop>
                 <!-- Original Message -->
                 <div class="bg-gray-50 rounded-xl p-4">
                   <p class="text-xs font-semibold text-gray-700 mb-2">پیام اصلی:</p>

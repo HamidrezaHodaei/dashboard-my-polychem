@@ -16,6 +16,7 @@ const ICONS: Record<string, string> = {
   SAMPLE_SUBMITTED: 'lucide:flask-conical',
   SAMPLE_APPROVED: 'lucide:check-circle-2',
   SAMPLE_REJECTED: 'lucide:x-circle',
+  SAMPLE_RETURNED: 'lucide:undo-2',
   SAMPLE_ON_HOLD: 'lucide:pause-circle',
   SAMPLE_DISPATCHED: 'lucide:truck',
   SAMPLE_DELIVERED: 'lucide:package-check',

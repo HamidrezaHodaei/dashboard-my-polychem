@@ -20,6 +20,7 @@ from sqlalchemy.orm import selectinload
 from app.extensions import db
 from app.modules.purchases import finance as FIN
 from app.modules.purchases import labels as L
+from app.modules.purchases import reminders
 from app.modules.purchases import services as S
 from app.modules.purchases.models import ItemStatus as IS, PurchaseItem, PurchaseRequest, PurchaseStatus as PS
 from app.utils.jalali import format_jalali
@@ -93,7 +94,7 @@ def build(actor, args) -> dict:
             elif it.item_status == IS.SHIPPING:
                 ship_req.add(req.id)
                 ship_rows.append({"request_id": req.id, "request_no": req.request_no, "item": it.name,
-                                  "unit": req.requester_unit, "due_date_jalali": format_jalali(it.delivery_due_date) if it.delivery_due_date else None,
+                                  "unit": req.requester_unit, "due_date_jalali": (lambda d: format_jalali(d) if d else None)(reminders.due_date_for(req, it)),
                                   "priority": p, "priority_label": L.FLOW_PRIORITY.get(p, p)})
     return {
         "filters": {"date_from": args.get("date_from"), "date_to": args.get("date_to"), "unit": unit, "responsible_id": resp},

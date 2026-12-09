@@ -1,17 +1,18 @@
 <template>
-  <div class="h-screen w-screen overflow-hidden relative" dir="rtl">
+  <div class="h-screen w-screen overflow-hidden relative max-md:h-dvh max-md:w-full" dir="rtl">
     <div class="absolute inset-0 z-0">
       <img src="/Rafcolor-1.webp" alt="Background" class="w-full h-full object-cover grayscale" />
       <div class="absolute inset-0 bg-gradient-to-t from-yellow-400/20 to-transparent"></div>
     </div>
 
-    <div class="relative z-10 h-full flex flex-col p-6">
-      <header class="bg-gray-200/50 backdrop-blur-lg rounded-3xl px-6 py-3 mb-4 flex flex-row-reverse items-center justify-between shadow-lg border border-white/30">
+    <div class="relative z-10 h-full flex flex-col p-6 max-md:p-3 portal-shell">
+      <header class="bg-gray-200/50 backdrop-blur-lg rounded-3xl px-6 py-3 mb-4 flex flex-row-reverse items-center justify-between shadow-lg border border-white/30 max-md:px-3 max-md:py-2 max-md:mb-3 max-md:rounded-2xl">
         <div class="flex items-center gap-2">
-          <img src="/english logo W1.png" alt="" class="h-8">
+          <img src="/english logo W1.png" alt="" class="h-8 max-md:h-7">
         </div>
-        
-        <nav class="flex items-center gap-6">
+
+        <!-- desktop navigation; on phones the bottom bar (MobileBottomNav) replaces it -->
+        <nav class="flex items-center gap-6 max-md:hidden">
           <button v-for="tab in tabs" :key="tab" 
             :class="['px-4 py-2 font-medium transition-all text-sm relative group']"
             @click="activeTab = tab">
@@ -21,26 +22,26 @@
           </button>
         </nav>
 
-        <div class="flex items-center gap-3">
-          <div class="text-right">
+        <div class="flex items-center gap-3 max-md:gap-2">
+          <div class="text-right max-md:hidden">
             <p class="text-sm font-bold text-white">{{ displayName }}</p>
           </div>
-          <button class="w-9 h-9 bg-white/40 hover:bg-white/70 rounded-full flex items-center justify-center transition-all hover:scale-105">
+          <button class="w-9 h-9 bg-white/40 hover:bg-white/70 rounded-full flex items-center justify-center transition-all hover:scale-105 max-md:hidden">
             <svg class="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
             </svg>
           </button>
-          <button @click="handleLogout" class="w-9 h-9 bg-white/40 hover:bg-white/70 rounded-full flex items-center justify-center transition-all hover:scale-105">
+          <button @click="handleLogout" aria-label="خروج" class="w-9 h-9 bg-white/40 hover:bg-white/70 rounded-full flex items-center justify-center transition-all hover:scale-105 max-md:w-10 max-md:h-10">
             <svg class="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
             </svg>
           </button>
-          
+
           <div class="relative group">
-            <img 
-              :src="profileImageUrl" 
+            <img
+              :src="profileImageUrl"
               :alt="displayName"
-              class="w-9 h-9 rounded-full border-2 border-white shadow-sm object-cover cursor-pointer"
+              class="w-9 h-9 rounded-full border-2 border-white shadow-sm object-cover cursor-pointer max-md:w-10 max-md:h-10"
               @click="triggerFileUpload"
             />
             <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-yellow-400 rounded-full border-2 border-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
@@ -68,12 +69,12 @@
         <OrdersPage v-if="activeTab === 'سفارشات'" />
         <PriceList v-else-if="activeTab === 'ثبت سفارش'" />
 
-        <div v-else-if="activeTab === 'داشبورد'" class="grid grid-cols-12 gap-4 h-full overflow-y-auto custom-scrollbar pb-6">
-          <div class="col-span-12 bg-gradient-to-br from-yellow-400 to-yellow-500 rounded-3xl p-6 shadow-xl border border-white/40 text-white">
-            <h2 class="text-2xl font-bold mb-2">{{ welcomeMessage }}</h2>
+        <div v-else-if="activeTab === 'داشبورد'" class="grid grid-cols-12 gap-4 h-full overflow-y-auto custom-scrollbar pb-6 max-md:gap-3 max-md:content-start m-pad-nav">
+          <div class="col-span-12 bg-gradient-to-br from-yellow-400 to-yellow-500 rounded-3xl p-6 shadow-xl border border-white/40 text-white max-md:p-4 max-md:bg-none max-md:bg-yellow-400">
+            <h2 class="text-2xl font-bold mb-2 max-md:text-lg max-md:mb-0">{{ welcomeMessage }}</h2>
           </div>
 
-          <div class="col-span-6 bg-white/60 backdrop-blur-xl rounded-3xl p-6 shadow-xl border border-white/40">
+          <div class="col-span-6 bg-white/60 backdrop-blur-xl rounded-3xl p-6 shadow-xl border border-white/40 max-md:col-span-12 max-md:p-4">
             <div class="flex items-center justify-between mb-4">
               <h3 class="text-lg font-bold text-gray-900">سفارشات اخیر</h3>
               <button @click="activeTab = 'سفارشات'" class="text-sm text-yellow-600 hover:text-yellow-700 font-semibold">مشاهده همه</button>
@@ -82,8 +83,8 @@
               <div v-if="recentOrders.length === 0" class="text-center py-8 text-gray-500">
                 <p class="text-sm">هنوز سفارشی ثبت نشده</p>
               </div>
-              <div v-for="order in recentOrders" :key="order.id" class="flex items-center justify-between p-4 bg-white/40 rounded-2xl hover:bg-white/50 transition-all">
-                <div class="flex-1">
+              <div v-for="order in recentOrders" :key="order.id" class="flex items-center justify-between p-4 bg-white/40 rounded-2xl hover:bg-white/50 transition-all max-md:p-3 max-md:gap-3">
+                <div class="flex-1 max-md:min-w-0">
                   <p class="font-semibold text-gray-900">{{ order.order_number }}</p>
                   <p class="text-xs text-gray-600">{{ formatDate(order.created_at) }}</p>
                 </div>
@@ -97,7 +98,7 @@
             </div>
           </div>
 
-          <div class="col-span-6 bg-white/60 backdrop-blur-xl rounded-3xl p-6 shadow-xl border border-white/40">
+          <div class="col-span-6 bg-white/60 backdrop-blur-xl rounded-3xl p-6 shadow-xl border border-white/40 max-md:col-span-12 max-md:p-4">
             <div class="flex items-center justify-between mb-4">
               <h3 class="text-lg font-bold text-gray-900">اطلاعات حساب</h3>
               <button @click="activeTab = 'تنظیمات'" class="text-sm text-yellow-600 hover:text-yellow-700 font-semibold">ویرایش</button>
@@ -140,7 +141,7 @@
             </div>
           </div>
 
-          <div class="col-span-12 bg-white/60 backdrop-blur-xl rounded-3xl p-5 shadow-xl border border-white/40">
+          <div class="col-span-12 bg-white/60 backdrop-blur-xl rounded-3xl p-5 shadow-xl border border-white/40 max-md:p-4">
             <h3 class="text-base font-bold text-gray-900 mb-1">گزارش فعالیت</h3>
             <p class="text-xs text-gray-600 mb-4">تلاش‌های ورود و فعالیت‌های اخیر</p>
             <div class="max-h-[230px] overflow-y-auto pr-2 custom-scrollbar space-y-2">
@@ -181,6 +182,9 @@
         </div>
       </div>
     </div>
+
+    <!-- Phones only: Liquid Glass bottom navigation (this page is behind the login, so it is never shown there) -->
+    <MobileBottomNav v-if="isMobile" v-model="mobileTab" :items="mobileTabItems" />
   </div>
 </template>
 
@@ -189,10 +193,41 @@ import OrdersPage from '~/components/portal/Orders.vue'
 import PriceList from '~/components/portal/PriceList.vue'
 import LoyaltyPage from '~/components/portal/Tickets.vue'
 import SettingsPage from '~/components/portal/Settings.vue'
+import MobileBottomNav from '~/components/mobile/MobileBottomNav.vue'
+
+// ── Mobile bottom navigation ────────────────────────────────────────────────────────────────────────────────────
+// The portal's "pages" are the tabs of this page (no routes), so on phones the active tab is mirrored in the URL
+// (?tab=orders): the browser's back button / swipe-back then walks through the tabs, and an installed PWA can be
+// opened on a given tab. Desktop never touches the URL.
+const TAB_KEYS = {
+  'داشبورد': 'dashboard',
+  'ثبت سفارش': 'order',
+  'سفارشات': 'orders',
+  'تیکت': 'tickets',
+  'تنظیمات': 'settings',
+}
+const KEY_TABS = Object.fromEntries(Object.entries(TAB_KEYS).map(([tab, key]) => [key, tab]))
+
+// Heroicons (outline) -- the same set the rest of the portal uses
+const svgIcon = (...paths) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths.map(d => `<path d="${d}"/>`).join('')}</svg>`
+const TAB_ICONS = {
+  dashboard: svgIcon('M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'),
+  order: svgIcon('M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z'),
+  orders: svgIcon('M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01'),
+  tickets: svgIcon('M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z'),
+  settings: svgIcon(
+    'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z',
+    'M15 12a3 3 0 11-6 0 3 3 0 016 0z',
+  ),
+}
 
 export default {
   name: 'ClientArea',
-  components: { OrdersPage, PriceList, LoyaltyPage, SettingsPage },
+  components: { OrdersPage, PriceList, LoyaltyPage, SettingsPage, MobileBottomNav },
+  setup() {
+    return { isMobile: useIsMobile() }
+  },
   data() {
     return {
       activeTab: 'داشبورد',
@@ -205,6 +240,18 @@ export default {
     }
   },
   computed: {
+    mobileTabItems() {
+      return this.tabs.map(tab => ({ id: TAB_KEYS[tab], label: tab, icon: TAB_ICONS[TAB_KEYS[tab]] }))
+    },
+
+    mobileTab: {
+      get() { return TAB_KEYS[this.activeTab] },
+      set(key) {
+        const tab = KEY_TABS[key]
+        if (tab) this.activeTab = tab
+      },
+    },
+
     displayName() {
       if (this.userProfile.company_name) return this.userProfile.company_name
       const firstName = this.userProfile.first_name || ''
@@ -231,6 +278,10 @@ export default {
       return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=848484&color=fff&size=128&bold=true&font-size=0.4`
     }
   },
+  created() {
+    // opened on a phone with ?tab=... (back navigation, installed PWA shortcut)
+    if (this.isMobile) this.applyTabFromRoute()
+  },
   mounted() {
     this.loadUserProfile()
     window.addEventListener('profile-image-updated', this.handleProfileImageUpdate)
@@ -238,7 +289,32 @@ export default {
   beforeUnmount() {
     window.removeEventListener('profile-image-updated', this.handleProfileImageUpdate)
   },
+  watch: {
+    activeTab(tab) {
+      if (this.isMobile) this.syncRouteToTab(tab)
+    },
+    '$route.query.tab'() {
+      if (this.isMobile) this.applyTabFromRoute()
+    },
+    isMobile(mobile) {
+      // window resized / rotated into the phone layout: keep the tab the user is on and write it to the URL
+      if (mobile) this.syncRouteToTab(this.activeTab, true)
+    },
+  },
   methods: {
+    applyTabFromRoute() {
+      const tab = KEY_TABS[this.$route.query.tab] || 'داشبورد'
+      if (tab !== this.activeTab) this.activeTab = tab
+    },
+
+    syncRouteToTab(tab, replace = false) {
+      const key = TAB_KEYS[tab]
+      if (!key || (this.$route.query.tab || 'dashboard') === key) return
+      const target = { query: { ...this.$route.query, tab: key } }
+      if (replace) this.$router.replace(target)
+      else this.$router.push(target)
+    },
+
     async loadUserProfile() {
       const token = getToken()
       if (!token) {

@@ -1,6 +1,6 @@
 <template>
   <div
-    class="min-h-screen flex items-center justify-center bg-[#f1f2f2] p-6 relative text-[#808285]"
+    class="min-h-screen flex items-center justify-center bg-[#f1f2f2] p-6 relative text-[#808285] max-md:min-h-dvh max-md:pt-[max(1.5rem,env(safe-area-inset-top))] max-md:pb-[max(1.5rem,env(safe-area-inset-bottom))]"
     :class="[isRtl ? 'font-sans rtl' : 'font-sans ltr']"
     :dir="isRtl ? 'rtl' : 'ltr'"
   >
@@ -50,6 +50,7 @@
           :to="siteLink(isRtl ? '/fa' : '/en')"
           :aria-label="t('backHome')"
           class="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-2xl leading-none"
+          :class="isRtl ? 'max-md:right-auto max-md:left-4' : ''"
         >
           <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
@@ -209,10 +210,7 @@
       </form>
     </div>
 
-    <!-- Mobile navbar -->
-    <div class="md:hidden">
-      <NavbarMob />
-    </div>
+    <!-- (no navigation on the login page; the mobile bottom bar only exists inside the portal) -->
 
     <!-- Chat widget -->
     <Chatbox />

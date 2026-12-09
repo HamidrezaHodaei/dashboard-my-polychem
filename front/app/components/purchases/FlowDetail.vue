@@ -90,7 +90,6 @@
           <div><dt class="text-xs text-muted-foreground">موضوع خرید</dt><dd>{{ it.purchase_subject_label || '—' }}</dd></div>
           <div v-if="it.approved_at"><dt class="text-xs text-muted-foreground">تایید مدیر</dt><dd>{{ it.approved_at }}<span v-if="it.approved_by_name"> — {{ it.approved_by_name }}</span></dd></div>
           <div v-if="it.delivered_at"><dt class="text-xs text-muted-foreground">تحویل</dt><dd>{{ it.delivered_at }}</dd></div>
-          <div v-if="it.delivery_due_date_jalali"><dt class="text-xs text-muted-foreground">موعد تحویل (یادآوری)</dt><dd>{{ it.delivery_due_date_jalali }}</dd></div>
           <div v-if="it.delivered_quantity && it.status !== 'DELIVERED'"><dt class="text-xs text-muted-foreground">تحویل‌شده / مانده</dt><dd>{{ it.delivered_quantity }} / {{ it.remaining_quantity }} {{ it.unit }}</dd></div>
           <div v-if="it.last_followup_at"><dt class="text-xs text-muted-foreground">آخرین پیگیری</dt><dd>{{ it.last_followup_at }}<span v-if="it.last_followup_note" class="text-muted-foreground"> — {{ it.last_followup_note }}</span></dd></div>
         </dl>
@@ -210,7 +209,6 @@
           <Button v-if="it.can.partial_deliver" size="sm" variant="outline" @click="openQty(it)">ثبت تحویل جزئی</Button>
           <Button v-if="it.can.deliver" size="sm" variant="outline" @click="openFile(it, 'deliver')">ثبت تحویل کامل به انبار</Button>
           <Button v-if="it.can.follow_up" size="sm" variant="outline" @click="openFollow(it)">ثبت پیگیری</Button>
-          <Button v-if="it.can.follow_up" size="sm" variant="outline" @click="openDue(it)">تغییر موعد تحویل</Button>
           <Button v-if="it.can.upload_receipt" size="sm" variant="outline" @click="openFile(it, 'receipt')">بارگذاری رسید انبار</Button>
           <Button v-if="it.can.cancel" size="sm" variant="outline" class="text-destructive" @click="openNote(it, 'cancel')">ابطال کالا</Button>
         </div>
@@ -235,7 +233,7 @@
     <section v-if="request.events?.length" class="space-y-2">
       <h2 class="text-base font-semibold">تاریخچهٔ اقدامات</h2>
       <ol class="space-y-1 rounded-xl border p-3 text-sm">
-        <li v-for="e in request.events" :key="e.id" class="flex flex-wrap gap-x-2 border-b py-1.5 last:border-0">
+        <li v-for="e in [...request.events].reverse()" :key="e.id" class="flex flex-wrap gap-x-2 border-b py-1.5 last:border-0">
           <span class="text-xs text-muted-foreground">{{ e.at }}</span>
           <b>{{ e.user_name }}</b>
           <span v-if="e.item_name" class="rounded bg-muted px-1.5 text-xs">{{ e.item_name }}</span>
