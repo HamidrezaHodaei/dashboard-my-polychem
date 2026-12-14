@@ -327,6 +327,9 @@ class PurchaseItem(TimestampMixin, db.Model):
         order_by="PurchaseItemQuote.position")
     payment: Mapped["PurchaseItemPayment | None"] = relationship(
         "PurchaseItemPayment", back_populates="item", cascade="all, delete-orphan", passive_deletes=True, uselist=False)
+    deliveries: Mapped[list["PurchaseItemDelivery"]] = relationship(
+        "PurchaseItemDelivery", back_populates="item", cascade="all, delete-orphan", passive_deletes=True,
+        order_by="PurchaseItemDelivery.id")
     transactions: Mapped[list["PurchaseItemTransaction"]] = relationship(
         "PurchaseItemTransaction", back_populates="item", passive_deletes=True, order_by="PurchaseItemTransaction.id")
     receipt_file = relationship("PurchaseFile", foreign_keys=[receipt_file_id])
@@ -358,6 +361,9 @@ class PurchaseItemQuote(TimestampMixin, db.Model):
         String(36), ForeignKey("purchase_files.id", ondelete="SET NULL"), nullable=True)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_by_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # خرید رسمی: the VAT percent applied when the quotation was saved (NULL = unofficial, no VAT).
+    # A snapshot, so changing the rate in the settings never rewrites agreed amounts.
+    vat_rate: Mapped[float | None] = mapped_column(Numeric(5, 2), nullable=True)
 
     item: Mapped[PurchaseItem] = relationship("PurchaseItem", back_populates="quotes")
     stages: Mapped[list["PurchaseQuoteStage"]] = relationship(
@@ -525,6 +531,35 @@ class PurchaseSla(TimestampMixin, db.Model):
     amount: Mapped[int] = mapped_column(Integer, nullable=False)
     unit: Mapped[str] = mapped_column(String(5), nullable=False, default="DAYS", server_default="DAYS")  # DAYS | HOURS
     updated_by_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+
+class PurchaseSetting(TimestampMixin, db.Model):
+    """Panel-editable values of the purchase flow (today: the legal VAT percent)."""
+    __tablename__ = "purchase_settings"
+
+    key: Mapped[str] = mapped_column(String(50), primary_key=True)
+    value: Mapped[str] = mapped_column(String(100), nullable=False)
+    updated_by_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+
+class PurchaseItemDelivery(db.Model):
+    """One shipment received by the warehouse for ONE item (append-only). Their sum is `delivered_quantity`."""
+    __tablename__ = "purchase_item_deliveries"
+    __table_args__ = (Index("ix_purchase_item_deliveries_item", "item_id"),)
+
+    id: Mapped[int] = mapped_column(BigIntUnsigned, primary_key=True)
+    item_id: Mapped[int] = mapped_column(
+        BigIntUnsigned, ForeignKey("purchase_items.id", ondelete="CASCADE"), nullable=False)
+    quantity: Mapped[float] = mapped_column(Numeric(18, 3), nullable=False)
+    delivery_date: Mapped[date] = mapped_column(Date, nullable=False)
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    file_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("purchase_files.id", ondelete="SET NULL"), nullable=True)
+    recorded_by_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.utcnow)
+
+    item: Mapped[PurchaseItem] = relationship("PurchaseItem", back_populates="deliveries")
+    file: Mapped["PurchaseFile | None"] = relationship("PurchaseFile")
 
 
 class PurchaseInquiry(TimestampMixin, db.Model):

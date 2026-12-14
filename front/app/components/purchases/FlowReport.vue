@@ -64,6 +64,15 @@
     <!-- settings (system admin): its own tab, apart from the report -->
     <section v-if="part !== 'report' && meta?.my_permissions.settings" class="space-y-6 rounded-xl border p-5">
       <h2 class="flex items-center gap-2 text-base font-semibold"><Icon name="lucide:settings-2" class="size-5" />تنظیمات</h2>
+      <div class="space-y-2">
+        <h3 class="text-sm font-semibold">نرخ ارزش افزوده (درصد)</h3>
+        <div class="flex items-center gap-3">
+          <Input v-model.number="vat" type="number" min="0" max="100" step="0.01" class="w-28" />
+          <Button size="sm" :disabled="busy" @click="saveVat">ذخیرهٔ نرخ</Button>
+        </div>
+        <p v-if="vatError" class="text-sm text-destructive">{{ vatError }}</p>
+        <p class="text-xs text-muted-foreground">برای استعلام‌هایی که از این پس با گزینهٔ «خرید رسمی» ذخیره می‌شوند؛ مبالغ ثبت‌شدهٔ قبلی تغییر نمی‌کند.</p>
+      </div>
       <div class="space-y-3">
         <h3 class="text-sm font-semibold">زمان مجاز تامین و تحویل هر اولویت</h3>
         <div v-for="r in sla" :key="r.priority" class="flex flex-wrap items-center gap-3">
@@ -144,7 +153,18 @@ const KINDS = [{ value: 'UNIT', label: 'واحدهای متقاضی' }, { value:
 async function loadSettings() {
   if (!meta.value?.my_permissions.settings) return
   sla.value = (meta.value.sla ?? []).map(s => ({ ...s }))
+  vat.value = meta.value.vat_rate
   options.value = await store.options()
+}
+const vat = ref<number | string>(10)
+const vatError = ref('')
+async function saveVat() {
+  if (vat.value === '') { vatError.value = 'نرخ را وارد کنید.'; return }
+  busy.value = true
+  vatError.value = ''
+  try { await store.saveVat(Number(vat.value)); await store.loadMeta(true); notify.success('نرخ ارزش افزوده ذخیره شد') }
+  catch (e) { vatError.value = e instanceof ApiError ? e.message : 'ذخیره انجام نشد.' }
+  finally { busy.value = false }
 }
 async function saveSla() {
   busy.value = true

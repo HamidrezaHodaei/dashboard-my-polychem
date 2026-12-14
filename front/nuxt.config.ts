@@ -85,6 +85,8 @@ export default defineNuxtConfig({
   // Flask backend's `/api` (override with NUXT_DEV_API_PROXY). Keeps
   // cookies same-site and avoids CORS in development. Must NOT be `/api`
   // -- see the apiBase comment above.
+  //http://localhost:5000/
+  //'https://apimy.polychemmb.com/api',
   nitro: {
     devProxy: {
       '/backend': {

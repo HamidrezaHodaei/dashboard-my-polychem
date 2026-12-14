@@ -26,20 +26,13 @@
     <p v-if="err" class="text-sm text-destructive">{{ err }}</p>
 
     <template v-if="open && d">
-      <div v-if="pages.length > 1" class="flex items-center justify-center gap-3 text-sm">
-        <Button variant="outline" size="sm" class="h-10 sm:h-9" :disabled="page <= 0" @click="page--">صفحهٔ قبل</Button>
-        <span class="tabular-nums">صفحهٔ {{ toPersianDigits(page + 1) }} از {{ toPersianDigits(pages.length) }}</span>
-        <Button variant="outline" size="sm" class="h-10 sm:h-9" :disabled="page >= pages.length - 1" @click="page++">صفحهٔ بعد</Button>
-      </div>
-
       <div ref="box" class="overflow-x-auto overflow-y-hidden rounded-md bg-muted/40 p-2 md:p-4">
         <div class="inq-print mx-auto" dir="rtl" :style="{ width: `${PAGE_W * scale}px`, height: `${innerH * scale}px` }">
           <div ref="inner" class="inq-scale" :style="{ transform: `scale(${scale})`, transformOrigin: 'top right', width: `${PAGE_W}px` }">
             <article
-              v-for="(rows, pi) in pages"
+              v-for="(sh, pi) in pages"
               :key="pi"
               class="inq-sheet inq-page mb-4 shadow"
-              :class="pi === page ? '' : 'hidden print:block'"
               dir="rtl"
               aria-label="برگ مقایسه استعلام خرید کالا"
             >
@@ -75,9 +68,9 @@
   <td rowspan="3" class="bt2 bs2 bb2 be2 vm"><div class="p f18 tc"><span class="b">قیمت</span></div><div class="p f18 tc"><span class="b">(واحد)</span></div></td>
   <td rowspan="3" class="bt2 bs2 bb2 be2 vm"><div class="p f18 tc"><span class="b">سال</span></div></td>
   <td rowspan="3" class="bt2 bs2 bb2 be3 vm"><div class="p f18 tc"><span class="b">فروشنده</span></div></td>
-  <td colspan="3" rowspan="2" class="bt2 bs3 bb2 be2"><div class="p f18"><span class="b">1) نام شرکت : </span> <span class="v">{{ companies[0] || '' }}</span></div></td>
-  <td colspan="3" rowspan="2" class="bt2 bs2 bb2 be2"><div class="p f16"><span class="b">2)</span><span class="f18 b"> نام شرکت : </span> <span class="v">{{ companies[1] || '' }}</span></div></td>
-  <td colspan="3" rowspan="2" class="bt2 bs2 bb2 be3"><div class="p f16"><span class="b">3) نام شرکت : </span> <span class="v">{{ companies[2] || '' }}</span></div></td></tr>
+  <td colspan="3" rowspan="2" class="bt2 bs3 bb2 be2"><div class="p f18"><span class="b">1) نام شرکت : </span> <span class="v">{{ sh.companies[0] || '' }}</span></div></td>
+  <td colspan="3" rowspan="2" class="bt2 bs2 bb2 be2"><div class="p f16"><span class="b">2)</span><span class="f18 b"> نام شرکت : </span> <span class="v">{{ sh.companies[1] || '' }}</span></div></td>
+  <td colspan="3" rowspan="2" class="bt2 bs2 bb2 be3"><div class="p f16"><span class="b">3) نام شرکت : </span> <span class="v">{{ sh.companies[2] || '' }}</span></div></td></tr>
 <tr style="height:19.0px">
   <td rowspan="2" class="bt1 bs3 bb2 be2 vm"><div class="p f18 tc"><span class="b">شرح کالا</span></div></td></tr>
 <tr style="height:27.67px">
@@ -90,7 +83,7 @@
   <td class="bt2 bs2 bb3 be2 vm"><div class="p f16 tc"><span class="b">تعداد/</span></div><div class="p f16 tc"><span class="b">مقدار</span></div></td>
   <td class="bt2 bs2 bb3 be1 vm"><div class="p f18 tc"><span class="b">قیمت واحد</span></div></td>
   <td class="bt2 bs1 bb3 be3 vm"><div class="p f18 tc"><span class="b">قیمت کل اقلام</span></div></td></tr>
-<tr v-for="(it, r) in slots(rows)" :key="r" :class="r >= 3 ? 'rb' : ''" style="height:29.0px">
+<tr v-for="(it, r) in slots(sh.rows)" :key="r" :class="r >= 3 ? 'rb' : ''" style="height:29.0px">
   <td class="btd bs3 bbd bed vm dl"><div class="p f22 d">{{ it?.name }}</div></td>
   <td class="btd bsd bbd be3 vm dq"><div class="p f18 tc d">{{ it ? toPersianDigits(it.quantity) : '' }}<span v-if="it?.unit" class="u">{{ it.unit }}</span></div></td>
   <td colspan="2" class="btd bs3 bbd bed vm"><div class="p f18 tc d"></div></td>
@@ -98,32 +91,32 @@
   <td class="btd bsd bbd bed vm"><div class="p f18 tc d"></div></td>
   <td class="btd bsd bbd bed vm"><div class="p f18 tc d"></div></td>
   <td class="btd bsd bbd be3 vm"><div class="p f18 tc d"></div></td>
-  <td class="btd bs3 bbd bed vm"><div class="p tc d dn">{{ it && offerOf(it, 0) ? toPersianDigits(it.quantity) : '' }}</div></td>
-  <td class="btd bsd bbd bed vm"><div class="p tc d dn">{{ money(offerOf(it, 0)?.unit_price) }}</div></td>
-  <td class="btd bsd bbd be3 vm"><div class="p tc d dn">{{ money(offerOf(it, 0)?.total_price) }}</div></td>
-  <td class="btd bs3 bbd bed vm"><div class="p tc d dn">{{ it && offerOf(it, 1) ? toPersianDigits(it.quantity) : '' }}</div></td>
-  <td class="btd bsd bbd bed vm"><div class="p tc d dn">{{ money(offerOf(it, 1)?.unit_price) }}</div></td>
-  <td class="btd bsd bbd be3 vm"><div class="p tc d dn">{{ money(offerOf(it, 1)?.total_price) }}</div></td>
-  <td class="btd bs3 bbd bed vm"><div class="p tc d dn">{{ it && offerOf(it, 2) ? toPersianDigits(it.quantity) : '' }}</div></td>
-  <td class="btd bsd bbd bed vm"><div class="p tc d dn">{{ money(offerOf(it, 2)?.unit_price) }}</div></td>
-  <td class="btd bsd bbd be3 vm"><div class="p tc d dn">{{ money(offerOf(it, 2)?.total_price) }}</div></td></tr>
+  <td class="btd bs3 bbd bed vm"><div class="p tc d dn">{{ it && offerOf(it, sh, 0) ? toPersianDigits(it.quantity) : '' }}</div></td>
+  <td class="btd bsd bbd bed vm"><div class="p tc d dn">{{ money(offerOf(it, sh, 0)?.unit_price) }}</div></td>
+  <td class="btd bsd bbd be3 vm"><div class="p tc d dn">{{ money(offerOf(it, sh, 0)?.total_price) }}</div></td>
+  <td class="btd bs3 bbd bed vm"><div class="p tc d dn">{{ it && offerOf(it, sh, 1) ? toPersianDigits(it.quantity) : '' }}</div></td>
+  <td class="btd bsd bbd bed vm"><div class="p tc d dn">{{ money(offerOf(it, sh, 1)?.unit_price) }}</div></td>
+  <td class="btd bsd bbd be3 vm"><div class="p tc d dn">{{ money(offerOf(it, sh, 1)?.total_price) }}</div></td>
+  <td class="btd bs3 bbd bed vm"><div class="p tc d dn">{{ it && offerOf(it, sh, 2) ? toPersianDigits(it.quantity) : '' }}</div></td>
+  <td class="btd bsd bbd bed vm"><div class="p tc d dn">{{ money(offerOf(it, sh, 2)?.unit_price) }}</div></td>
+  <td class="btd bsd bbd be3 vm"><div class="p tc d dn">{{ money(offerOf(it, sh, 2)?.total_price) }}</div></td></tr>
 <tr style="height:24.0px">
   <td colspan="3" class="btd bs3 bb3 be3 shade vm"><div class="p f18 tc"><span class="b">مشخصات تامین کننده برنده</span></div></td>
   <td colspan="5" class="btd bs3 bb3 be3 shade vm"><div class="p f18"><span class="b">جمع کل پروفرم/ پیش فاکتور</span><span class="f11 b">(بدون مالیات بر ارزش افزوده)</span></div></td>
-  <td colspan="3" class="btd bs3 bb2 be2"><div class="p f20 tc d">{{ (pi === pages.length - 1) ? money(companyTotal(0)) : '' }}</div></td>
-  <td colspan="3" class="btd bs2 bb2 be2"><div class="p f20 tc d">{{ (pi === pages.length - 1) ? money(companyTotal(1)) : '' }}</div></td>
-  <td colspan="3" class="btd bs2 bb2 be3"><div class="p f20 tc d">{{ (pi === pages.length - 1) ? money(companyTotal(2)) : '' }}</div></td></tr>
+  <td colspan="3" class="btd bs3 bb2 be2"><div class="p f20 tc d">{{ money(sheetSum(sh, 0)?.net) }}</div></td>
+  <td colspan="3" class="btd bs2 bb2 be2"><div class="p f20 tc d">{{ money(sheetSum(sh, 1)?.net) }}</div></td>
+  <td colspan="3" class="btd bs2 bb2 be3"><div class="p f20 tc d">{{ money(sheetSum(sh, 2)?.net) }}</div></td></tr>
 <tr style="height:20.07px">
-  <td colspan="3" rowspan="3" class="bt3 bs3 bb2 be3"><div class="p f18"><span class="b">نام شرکت برنده:  </span><span class="v">{{ (pi === pages.length - 1) ? winnerNames : '' }}</span></div><div class="p f18"></div><div class="p f18"><span class="f28 b"><i class="cb"></i></span><span class="b">سازنده       </span><span class="f28 b"><i class="cb"></i></span><span class="b">نماینده     </span><span class="f28 b"><i class="cb"></i></span><span class="b">واسطه</span></div></td>
+  <td colspan="3" rowspan="3" class="bt3 bs3 bb2 be3"><div class="p f18"><span class="b">نام شرکت برنده:  </span><span class="v">{{ winnerNames(sh) }}</span></div><div class="p f18"></div><div class="p f18"><span class="f28 b"><i class="cb"></i></span><span class="b">سازنده       </span><span class="f28 b"><i class="cb"></i></span><span class="b">نماینده     </span><span class="f28 b"><i class="cb"></i></span><span class="b">واسطه</span></div></td>
   <td colspan="5" class="bt3 bs3 bb3 be3 vm"><div class="p f18"><span class="b">هزینه حمل:</span></div></td>
   <td colspan="3" class="bt2 bs3 bbd be2"><div class="p f20"></div></td>
   <td colspan="3" class="bt2 bs2 bbd be2"><div class="p f20"></div></td>
   <td colspan="3" class="bt2 bs3 bbd be2"><div class="p f20"></div></td></tr>
 <tr style="height:20.07px">
   <td colspan="5" class="bt3 bs3 bb3 be3 vm"><div class="p f18"><span class="b">مالیات بر ارزش افزوده:</span></div></td>
-  <td colspan="3" class="btd bs3 bbd be2"><div class="p f20 tc"></div></td>
-  <td colspan="3" class="btd bs2 bbd be2"><div class="p f20"></div></td>
-  <td colspan="3" class="btd bs3 bbd be2"><div class="p f20"></div></td></tr>
+  <td colspan="3" class="btd bs3 bbd be2"><div class="p f20 tc">{{ money(sheetSum(sh, 0)?.vat) }}</div></td>
+  <td colspan="3" class="btd bs2 bbd be2"><div class="p f20">{{ money(sheetSum(sh, 1)?.vat) }}</div></td>
+  <td colspan="3" class="btd bs3 bbd be2"><div class="p f20">{{ money(sheetSum(sh, 2)?.vat) }}</div></td></tr>
 <tr style="height:20.07px">
   <td colspan="5" class="bt3 bs3 bb2 be3 vm"><div class="p f18"><span class="b">سایر هزینهها</span><span class=""> </span><span class="f14">(صدورگواهینامه ها/ شرایط بسته بندی و ...) :</span></div></td>
   <td colspan="3" class="btd bs3 bb2 be2"><div class="p f20"></div></td>
@@ -132,9 +125,9 @@
 <tr style="height:29.0px">
   <td colspan="3" rowspan="3" class="bt2 bs3 bb2 be3"><div class="p f18"><span class="b">شماره و تاریخ پروفرم/ پیش فاکتور:</span></div><div class="p f18"></div></td>
   <td colspan="5" class="bt2 bs3 bb3 be3 shade vm"><div class="p f18"><span class="b">جمع کل پروفرم/ پیش فاکتور </span><span class="f12 b">(با مالیات بر ارزش افزوده)</span><span class="b">:</span></div></td>
-  <td colspan="3" class="bt2 bs3 bb2 be2"><div class="p f20 tc"></div></td>
-  <td colspan="3" class="bt2 bs2 bb2 be2"><div class="p f20 tc"></div></td>
-  <td colspan="3" class="bt2 bs2 bb2 be3"><div class="p f20 tc"></div></td></tr>
+  <td colspan="3" class="bt2 bs3 bb2 be2"><div class="p f20 tc">{{ money(sheetSum(sh, 0)?.gross) }}</div></td>
+  <td colspan="3" class="bt2 bs2 bb2 be2"><div class="p f20 tc">{{ money(sheetSum(sh, 1)?.gross) }}</div></td>
+  <td colspan="3" class="bt2 bs2 bb2 be3"><div class="p f20 tc">{{ money(sheetSum(sh, 2)?.gross) }}</div></td></tr>
 <tr style="height:20.07px">
   <td colspan="5" class="bt3 bs3 bb3 be3 vm"><div class="p f18"><span class="b">نرخ/ تاریخ تبدیل ارز:</span></div></td>
   <td colspan="3" class="bt2 bs3 bbd be2"><div class="p f20"></div></td>
@@ -157,22 +150,22 @@
   <td colspan="3" class="btd bs3 bbd be2"><div class="p f20"></div></td>
   <td colspan="3" class="btd bs3 bbd be2"><div class="p f20"></div></td></tr>
 <tr style="height:21.0px">
-  <td colspan="3" rowspan="2" class="bt3 bs3 bb2 be3"><div class="p f18"><span class="b">قیمت کل با احتساب ارزش افزوده ریال:</span></div><div class="p f18"></div></td>
+  <td colspan="3" rowspan="2" class="bt3 bs3 bb2 be3"><div class="p f18"><span class="b">قیمت کل با احتساب ارزش افزوده ریال:</span></div><div class="p f18"><span class="v">{{ money(winnersTotal(sh)) }}</span></div></td>
   <td colspan="5" class="bt3 bs3 bb3 be3 vm"><div class="p f18"><span class="b">شرایط پرداخت:</span></div></td>
-  <td colspan="3" class="btd bs3 bbd be2"><div class="p f20 tc d">{{ (pi === pages.length - 1) ? payTerms(0) : '' }}</div></td>
-  <td colspan="3" class="btd bs3 bbd be2"><div class="p f20 tc d">{{ (pi === pages.length - 1) ? payTerms(1) : '' }}</div></td>
-  <td colspan="3" class="btd bs3 bbd be2"><div class="p f20 tc d">{{ (pi === pages.length - 1) ? payTerms(2) : '' }}</div></td></tr>
+  <td colspan="3" class="btd bs3 bbd be2"><div class="p f20 tc d">{{ payTerms(sh, 0) }}</div></td>
+  <td colspan="3" class="btd bs3 bbd be2"><div class="p f20 tc d">{{ payTerms(sh, 1) }}</div></td>
+  <td colspan="3" class="btd bs3 bbd be2"><div class="p f20 tc d">{{ payTerms(sh, 2) }}</div></td></tr>
 <tr style="height:22.0px">
   <td colspan="5" class="bt3 bs3 bb3 be3 vm"><div class="p f18"><span class="b">مدت تحویل:</span></div></td>
-  <td colspan="3" class="btd bs3 bb2 be2"><div class="p f20 tc d">{{ (pi === pages.length - 1) ? deliveryOf(0) : '' }}</div></td>
-  <td colspan="3" class="btd bs3 bb2 be2"><div class="p f20 tc d">{{ (pi === pages.length - 1) ? deliveryOf(1) : '' }}</div></td>
-  <td colspan="3" class="btd bs3 bb2 be2"><div class="p f20 tc d">{{ (pi === pages.length - 1) ? deliveryOf(2) : '' }}</div></td></tr>
+  <td colspan="3" class="btd bs3 bb2 be2"><div class="p f20 tc d">{{ deliveryOf(sh, 0) }}</div></td>
+  <td colspan="3" class="btd bs3 bb2 be2"><div class="p f20 tc d">{{ deliveryOf(sh, 1) }}</div></td>
+  <td colspan="3" class="btd bs3 bb2 be2"><div class="p f20 tc d">{{ deliveryOf(sh, 2) }}</div></td></tr>
 </tbody></table>
               <div class="inq-sp" style="height:3px"></div>
               <table class="inq t-notes" style="width:1061.67px"><colgroup><col style="width:1061.67px"></colgroup>
 <tbody>
 <tr style="height:34.73px">
-  <td class="bt2 bs2 bb2 be2"><div class="p f20"><span class="b">توضیحات: </span> <span class="v pre">{{ (pi === pages.length - 1) ? notesText : '' }}</span></div></td></tr>
+  <td class="bt2 bs2 bb2 be2"><div class="p f20"><span class="b">توضیحات: </span> <span class="v pre">{{ notesText(sh, pi) }}</span></div></td></tr>
 </tbody></table>
               <div class="inq-sp" style="height:3px"></div>
               <table class="inq t-sign" style="width:1061.67px"><colgroup><col style="width:154.87px"><col style="width:154.93px"><col style="width:154.87px"><col style="width:154.93px"><col style="width:239.4px"><col style="width:202.67px"></colgroup>
@@ -183,7 +176,7 @@
   <td class="bt2 bs2 bb2 be2 vm"><div class="p f20 tc"><span class="">کارشناس خرید</span></div><div class="p f20 tc"><span class="">(نام،تاریخ،امضا)</span></div></td>
   <td class="bt2 bs1 bb2 be2 vm"><div class="p f20 tc"><span class="">سرپرست/ رییس خرید</span></div><div class="p f20 tc"><span class="">(نام،تاریخ،امضا)</span></div></td>
   <td class="bt2 bs1 bb2 be2 vm"><div class="p f20 tc"><span class="">مدیر بازرگانی</span></div><div class="p f20 tc"><span class="">(نام،تاریخ،امضا)</span></div></td>
-  <td class="bt2 bs1 bb2 be1 vm"><div class="p f20 tc"><span class="">مدیر عامل</span></div><div class="p f20 tc"><span class="">(نام،تاریخ،امضا)</span></div><div v-if="(pi === pages.length - 1) && d.approved_by.length" class="p f16 tc"><span class="v">تایید: {{ d.approved_by.join('، ') }}</span></div></td>
+  <td class="bt2 bs1 bb2 be1 vm"><div class="p f20 tc"><span class="">مدیر عامل</span></div><div class="p f20 tc"><span class="">(نام،تاریخ،امضا)</span></div><div v-if="d.approved_by.length" class="p f16 tc"><span class="v">تایید: {{ d.approved_by.join('، ') }}</span></div></td>
   <td class="bt2 bs1 bb2 be1 vm"><div class="p f20 tc"><span class="">ذکر مصوبه کمیسیون معاملات (درصورت وجود)</span></div><div class="p f20"><span class=""> شماره :                              تاریخ:</span></div></td>
   <td class="bt2 bs1 bb2 be2 vm"><div class="p f20 tc"><span class="">ذکر مصوبه هیات مدیره (درصورت وجود)</span></div><div class="p f20"><span class="">شماره :                         تاریخ:</span></div></td></tr>
 </tbody></table>
@@ -197,7 +190,6 @@
           </div>
         </div>
       </div>
-      <p v-if="hiddenOffers" class="text-xs text-muted-foreground">برای برخی کالاها پیشنهاد تامین‌کنندگانی غیر از سه شرکت ستون‌های جدول هم ثبت شده که در این برگ نیامده است.</p>
       <p class="text-xs text-muted-foreground">
         این گزارش مستقیماً از استعلام‌های ثبت‌شده ساخته می‌شود؛ هر تغییر در استعلام‌ها نسخهٔ جدیدی ایجاد می‌کند و نسخه‌های قبلی در فهرست بالا باقی می‌مانند.
         <template v-if="rep.created_by_name"> ثبت این نسخه: {{ rep.created_by_name }}.</template>
@@ -209,10 +201,10 @@
 <script setup lang="ts">
 import { ApiError, apiDownload, apiFetch } from '~/services/backendApi'
 
-interface Offer { supplier: string, unit_price: number, total_price: number, selected: boolean }
+interface Offer { supplier: string, unit_price: number, total_price: number, vat_amount?: number, selected: boolean }
 interface ReportItem {
   name: string, unit: string | null, quantity: number, offers: Offer[], more_offers: number,
-  winner: null | { supplier: string, total_price: number, pay_model: string | null, pay_stages: string[], payment_terms: string | null, delivery_days: number | null, manager_note: string | null, note: string | null }
+  winner: null | { supplier: string, total_price: number, vat_amount?: number, pay_model: string | null, pay_stages: string[], payment_terms: string | null, delivery_days: number | null, manager_note: string | null, note: string | null }
 }
 interface Report {
   version: number, latest: number, created_by_name: string | null, created_at: string | null, report_date: string
@@ -227,7 +219,6 @@ const rep = ref<Report | null>(null)
 const open = ref(true)
 const err = ref('')
 const busy = ref(false)
-const page = ref(0)
 const scale = ref(1)
 const autoFit = ref(true) // follow the container width until the user zooms by hand
 const shown = ref<number | null>(null)
@@ -236,56 +227,54 @@ const inner = ref<HTMLElement | null>(null)
 const innerH = ref(794)
 
 const d = computed(() => rep.value?.data)
-const pages = computed(() => {
-  const items = d.value?.items ?? []
-  const out: ReportItem[][] = []
-  for (let i = 0; i < items.length; i += PER_PAGE) out.push(items.slice(i, i + PER_PAGE))
-  return out.length ? out : [[]]
-})
 const winners = computed(() => (d.value?.items ?? []).filter(i => i.winner))
 const money = (n?: number | null) => (n == null ? '' : toPersianDigits(n.toLocaleString('en-US')))
 
-// The form has three company columns: the suppliers that quoted the most items (ties: first seen).
-const companies = computed<(string | undefined)[]>(() => {
-  const seen = new Map<string, { n: number, first: number }>()
-  for (const it of d.value?.items ?? []) {
-    for (const o of it.offers) {
-      const s = seen.get(o.supplier) ?? { n: 0, first: seen.size }
-      s.n++
-      seen.set(o.supplier, s)
-    }
+// The paper form has 5 item rows and 3 company columns. Every sheet is complete on its own: its companies are the
+// ones that quoted ITS items (most items first); more than three of them continue on another sheet of the same rows.
+interface Sheet { rows: ReportItem[], companies: (string | undefined)[] }
+const pages = computed<Sheet[]>(() => {
+  const items = d.value?.items ?? []
+  const out: Sheet[] = []
+  for (let i = 0; i < items.length; i += PER_PAGE) {
+    const rows = items.slice(i, i + PER_PAGE)
+    const seen = new Map<string, number>()
+    for (const it of rows) for (const o of it.offers) seen.set(o.supplier, (seen.get(o.supplier) ?? 0) + 1)
+    const names = [...seen.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0])
+    for (let k = 0; k === 0 || k < names.length; k += 3) out.push({ rows, companies: [names[k], names[k + 1], names[k + 2]] })
   }
-  const top = [...seen.entries()].sort((a, b) => b[1].n - a[1].n || a[1].first - b[1].first).slice(0, 3).map(e => e[0])
-  return [top[0], top[1], top[2]]
+  return out.length ? out : [{ rows: [], companies: [] }]
 })
-const hiddenOffers = computed(() => (d.value?.items ?? []).some(it => it.offers.some(o => !companies.value.includes(o.supplier))))
 
 const slots = (rows: ReportItem[]) => Array.from({ length: PER_PAGE }, (_, i) => rows[i] ?? null)
-const offerOf = (it: ReportItem | null, k: number) => {
-  const s = companies.value[k]
+const offerOf = (it: ReportItem | null, sh: Sheet, k: number) => {
+  const s = sh.companies[k]
   return it && s ? it.offers.find(o => o.supplier === s) : undefined
 }
-const winnersOf = (k: number) => winners.value.filter(i => i.winner!.supplier === companies.value[k])
-const winnerNames = computed(() => [...new Set(winners.value.map(i => i.winner!.supplier))].join('، '))
-function companyTotal(k: number) {
-  const s = companies.value[k]
-  if (!s) return null
-  let sum = 0
-  let any = false
-  for (const it of d.value?.items ?? []) {
-    const o = it.offers.find(x => x.supplier === s)
-    if (o) { sum += o.total_price; any = true }
-  }
-  return any ? sum : null
+const winnersOf = (sh: Sheet, k: number) => sh.rows.filter(i => i.winner && i.winner.supplier === sh.companies[k])
+const sheetWinners = (sh: Sheet) => sh.rows.filter(i => i.winner && sh.companies.includes(i.winner.supplier))
+const winnerNames = (sh: Sheet) => [...new Set(sheetWinners(sh).map(i => i.winner!.supplier))].join('، ')
+const gross = (x: { total_price: number, vat_amount?: number }) => x.total_price + (x.vat_amount ?? 0)
+function sheetSum(sh: Sheet, k: number) {
+  const offers = sh.rows.map(it => offerOf(it, sh, k)).filter((o): o is Offer => !!o)
+  if (!offers.length) return null
+  const net = offers.reduce((n, o) => n + o.total_price, 0)
+  const vat = offers.reduce((n, o) => n + (o.vat_amount ?? 0), 0)
+  return { net, vat, gross: net + vat }
 }
-const payTerms = (k: number) => [...new Set(winnersOf(k).map(i => [i.winner!.pay_model, i.winner!.pay_stages.join(' + ') || i.winner!.payment_terms].filter(Boolean).join(': ')).filter(Boolean))].join('؛ ')
-function deliveryOf(k: number) {
-  const days = winnersOf(k).map(i => i.winner!.delivery_days).filter((x): x is number => x != null)
+const winnersTotal = (sh: Sheet) => (sheetWinners(sh).length ? sheetWinners(sh).reduce((n, i) => n + gross(i.winner!), 0) : null)
+const payTerms = (sh: Sheet, k: number) => [...new Set(winnersOf(sh, k).map(i => [i.winner!.pay_model, i.winner!.pay_stages.join(' + ') || i.winner!.payment_terms].filter(Boolean).join(': ')).filter(Boolean))].join('؛ ')
+function deliveryOf(sh: Sheet, k: number) {
+  const days = winnersOf(sh, k).map(i => i.winner!.delivery_days).filter((x): x is number => x != null)
   return days.length ? `${toPersianDigits(Math.max(...days))} روز` : ''
 }
-const notesText = computed(() => winners.value
-  .map((i) => { const n = i.winner!.manager_note || i.winner!.note; return n ? `${i.name}: ${n}` : '' })
-  .filter(Boolean).join('\n'))
+function notesText(sh: Sheet, index: number) {
+  const lines = sheetWinners(sh).map((i) => { const n = i.winner!.manager_note || i.winner!.note; return n ? `${i.name}: ${n}` : '' }).filter(Boolean)
+  // grand total of the whole request, once, on the last sheet
+  if (pages.value.length > 1 && index === pages.value.length - 1 && winners.value.length)
+    lines.push(`جمع کل منتخب همهٔ برگه‌ها (با ارزش افزوده): ${money(winners.value.reduce((n, i) => n + gross(i.winner!), 0))} ریال`)
+  return lines.join('\n')
+}
 
 const clampScale = (v: number) => Math.min(1.6, Math.max(0.25, v))
 const zoomBy = (delta: number) => { autoFit.value = false; scale.value = clampScale(Math.round((scale.value + delta) * 100) / 100) }
@@ -305,7 +294,6 @@ async function load(version?: number) {
     const r = await apiFetch<Report | null>(`/purchases/flow/requests/${props.requestId}/inquiry-report`, { query: { version } })
     rep.value = r
     shown.value = r?.version ?? null
-    page.value = Math.min(page.value, Math.max(pages.value.length - 1, 0))
     await nextTick()
     if (autoFit.value) fit()
     measure()
@@ -315,7 +303,7 @@ async function load(version?: number) {
 
 watch(shown, v => { if (v && rep.value && v !== rep.value.version) load(v) })
 watch(() => props.refreshKey, () => load())
-watch(page, () => nextTick(measure))
+watch(pages, () => nextTick(measure))
 
 let ro: ResizeObserver | null = null
 onMounted(() => {

@@ -90,10 +90,27 @@
           <div><dt class="text-xs text-muted-foreground">موضوع خرید</dt><dd>{{ it.purchase_subject_label || '—' }}</dd></div>
           <div v-if="it.approved_at"><dt class="text-xs text-muted-foreground">تایید مدیر</dt><dd>{{ it.approved_at }}<span v-if="it.approved_by_name"> — {{ it.approved_by_name }}</span></dd></div>
           <div v-if="it.delivered_at"><dt class="text-xs text-muted-foreground">تحویل</dt><dd>{{ it.delivered_at }}</dd></div>
-          <div v-if="it.delivered_quantity && it.status !== 'DELIVERED'"><dt class="text-xs text-muted-foreground">تحویل‌شده / مانده</dt><dd>{{ it.delivered_quantity }} / {{ it.remaining_quantity }} {{ it.unit }}</dd></div>
           <div v-if="it.last_followup_at"><dt class="text-xs text-muted-foreground">آخرین پیگیری</dt><dd>{{ it.last_followup_at }}<span v-if="it.last_followup_note" class="text-muted-foreground"> — {{ it.last_followup_note }}</span></dd></div>
         </dl>
         <p v-if="it.status_note && ['INQUIRY', 'CANCELLED'].includes(it.status)" class="rounded-md bg-amber-50 p-2 text-xs text-amber-900">{{ it.status === 'CANCELLED' ? 'علت ابطال' : 'بازگشت از مدیر' }}: {{ it.status_note }}</p>
+
+        <!-- staged delivery: totals and every shipment -->
+        <div v-if="it.deliveries?.length || it.delivered_quantity || ['PAID', 'SHIPPING'].includes(it.status)" class="space-y-2 rounded-lg border p-3 text-sm">
+          <h4 class="font-semibold">تحویل به انبار</h4>
+          <dl class="grid grid-cols-3 gap-2">
+            <div><dt class="text-xs text-muted-foreground">مقدار درخواست</dt><dd>{{ fmtQty(it.quantity) }} {{ it.unit }}</dd></div>
+            <div><dt class="text-xs text-muted-foreground">تحویل‌شده</dt><dd class="text-emerald-700">{{ fmtQty(it.delivered_quantity) }} {{ it.unit }}</dd></div>
+            <div><dt class="text-xs text-muted-foreground">باقی‌مانده</dt><dd class="font-semibold">{{ fmtQty(it.remaining_quantity) }} {{ it.unit }}</dd></div>
+          </dl>
+          <ul v-if="it.deliveries?.length" class="divide-y rounded-md border text-xs">
+            <li v-for="(dv, n) in it.deliveries" :key="dv.id" class="flex flex-wrap items-center gap-x-3 gap-y-1 p-2">
+              <b>محمولهٔ {{ (n + 1).toLocaleString('fa-IR') }}</b><span>{{ fmtQty(dv.quantity) }} {{ it.unit }}</span><span>{{ dv.date_jalali }}</span>
+              <span v-if="dv.note" dir="auto">{{ dv.note }}</span>
+              <button v-if="dv.file" type="button" class="text-blue-700 hover:underline dark:text-blue-300" @click="pstore.downloadFile(dv.file)">رسید</button>
+              <span class="text-muted-foreground">{{ dv.recorded_by_name }} — {{ dv.recorded_at }}</span>
+            </li>
+          </ul>
+        </div>
 
         <!-- procurement: supply place -->
         <div v-if="it.can.set_supply_place" class="flex items-center gap-3 text-sm">
@@ -117,7 +134,7 @@
                   <td v-if="it.can.decide" class="p-2"><input v-model="pickedQuote[it.id]" type="radio" :name="`q-${it.id}`" :value="q.id"></td>
                   <td class="p-2">{{ q.supplier_name }}<span v-if="q.is_lowest" class="mr-1 rounded bg-emerald-100 px-1.5 text-[11px] text-emerald-800">کمترین</span><span v-if="q.is_selected" class="mr-1 rounded bg-blue-100 px-1.5 text-[11px] text-blue-800 dark:bg-blue-500/20 dark:text-blue-200">انتخاب مدیر</span></td>
                   <td class="p-2">{{ fmtMoney(q.unit_price) }}</td>
-                  <td class="p-2">{{ fmtMoney(q.total_price) }}</td>
+                  <td class="p-2">{{ fmtMoney(q.total_price) }}<span v-if="q.is_official" class="block text-[11px] text-muted-foreground">رسمی — شامل {{ q.vat_rate }}٪ ارزش افزوده: {{ fmtMoney(q.vat_amount) }}</span></td>
                   <td class="p-2">{{ q.payment_model_label || q.payment_method_label || '—' }}<span v-if="q.stages && q.stages.length > 1" class="block text-[11px] text-muted-foreground">{{ q.stages.map(s => `${s.kind_label} ${fmtMoney(s.amount)} (${s.timing_label})`).join(' + ') }}</span></td>
                   <td class="p-2">{{ q.delivery_days ?? '—' }}</td>
                   <td class="p-2 text-xs">{{ q.validity_days ? `${q.validity_days} روز` : '' }} <button v-if="q.file" type="button" class="text-blue-700 hover:underline dark:text-blue-300" @click="pstore.downloadFile(q.file)">{{ q.file.name }}</button></td>
@@ -206,7 +223,7 @@
           </template>
           <Button v-if="it.can.pay" size="sm" @click="openPayment(it)">ثبت پرداخت</Button>
           <Button v-if="it.can.ship" size="sm" variant="outline" :disabled="busy" @click="run(() => store.itemStatus(request.id, it.id, { status: 'SHIPPING' }), 'وضعیت «در حال حمل» ثبت شد')">در حال حمل</Button>
-          <Button v-if="it.can.partial_deliver" size="sm" variant="outline" @click="openQty(it)">ثبت تحویل جزئی</Button>
+          <Button v-if="it.can.partial_deliver" size="sm" variant="outline" @click="openQty(it)">ثبت محموله (تحویل مرحله‌ای)</Button>
           <Button v-if="it.can.deliver" size="sm" variant="outline" @click="openFile(it, 'deliver')">ثبت تحویل کامل به انبار</Button>
           <Button v-if="it.can.follow_up" size="sm" variant="outline" @click="openFollow(it)">ثبت پیگیری</Button>
           <Button v-if="it.can.upload_receipt" size="sm" variant="outline" @click="openFile(it, 'receipt')">بارگذاری رسید انبار</Button>
@@ -287,6 +304,10 @@
             <PurchasesField label="مدل پرداخت" required :error="errs.payment_model">
               <select v-model="qf.payment_model" class="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm" @change="onModelChange"><option value="">انتخاب کنید…</option><option v-for="m in PAY_MODELS" :key="m.value" :value="m.value">{{ m.label }}</option></select>
             </PurchasesField>
+            <div class="col-span-2 space-y-1 rounded-md border p-3 text-sm">
+              <label class="flex cursor-pointer items-center gap-2"><input v-model="qf.is_official" type="checkbox" @change="onVatChange">خرید رسمی (با {{ vatRate }}٪ ارزش افزوده)</label>
+              <p v-if="qf.unit_price" class="text-xs text-muted-foreground">مبلغ کالا {{ fmtMoney(quoteNet) }}<template v-if="qf.is_official"> + ارزش افزوده {{ fmtMoney(quoteVat) }}</template> = قابل پرداخت <b class="text-foreground">{{ fmtMoney(quoteTotal) }}</b></p>
+            </div>
             <PurchasesField label="تاریخ استعلام" :error="errs.received_date"><JalaliDateInput v-model="qf.received_date" /></PurchasesField>
             <PurchasesField label="مدت اعتبار (روز)"><Input v-model.number="qf.validity_days" type="number" min="0" /></PurchasesField>
             <PurchasesField label="زمان تحویل (روز)"><Input v-model.number="qf.delivery_days" type="number" min="0" /></PurchasesField>
@@ -344,7 +365,10 @@
 
         <div v-else-if="dlg.type === 'qty'" class="space-y-3">
           <p class="text-sm text-muted-foreground">مقدار تحویل‌شده به انبار را وارد کنید. تا رسیدن به مقدار کل، کالا «در انتظار تحویل» می‌ماند و یادآوری برای مقدار باقی‌مانده ادامه دارد. باقی‌مانده فعلی: {{ dlg.item.remaining_quantity }} {{ dlg.item.unit }}</p>
-          <PurchasesField label="مقدار تحویل‌شده" required :error="errs.quantity"><Input v-model.number="qtyValue" type="number" min="0" step="any" /></PurchasesField>
+          <PurchasesField label="مقدار این محموله" required :error="errs.quantity"><PurchasesMoney v-model="qtyValue" :decimals="3" /></PurchasesField>
+          <PurchasesField label="تاریخ تحویل (خالی = امروز)" :error="errs.delivery_date"><JalaliDateInput v-model="shipment.date" :max="todayIso()" /></PurchasesField>
+          <PurchasesField label="توضیحات (مثلاً شمارهٔ بارنامه)" :error="errs.note"><Input v-model="shipment.note" /></PurchasesField>
+          <PurchasesField label="رسید انبار این محموله" :error="errs.file_id"><PurchasesFiles v-model="files" :upload="pstore.upload" :download="pstore.downloadFile" :max="1" /></PurchasesField>
         </div>
         <div v-else-if="dlg.type === 'due'" class="space-y-3">
           <PurchasesField label="موعد تحویل" required :error="errs.due_date"><JalaliDateInput v-model="dueValue" /></PurchasesField>
@@ -430,7 +454,7 @@ const errs = ref<Record<string, string>>({})
 const dlgError = ref('')
 const files = ref<PFile[]>([])
 const note = ref('')
-const qf = reactive({ supplier_id: null as number | null, supplier_name: '', unit_price: null as number | null, payment_model: '' as string, stages: [] as { kind: 'CASH' | 'CHEQUE', timing: 'BEFORE_DELIVERY' | 'AFTER_DELIVERY', amount: number | null, due_date: string }[], received_date: '', validity_days: null as number | null, delivery_days: null as number | null, payment_terms: '', note: '' })
+const qf = reactive({ supplier_id: null as number | null, supplier_name: '', unit_price: null as number | null, payment_model: '' as string, stages: [] as { kind: 'CASH' | 'CHEQUE', timing: 'BEFORE_DELIVERY' | 'AFTER_DELIVERY', amount: number | null, due_date: string }[], received_date: '', validity_days: null as number | null, delivery_days: null as number | null, payment_terms: '', note: '', is_official: false })
 const pf = reactive({ stage: 0, amount: null as number | null, method: 'CASH', paid_date: '', payment_ref: '', cheque_no: '', cheque_amount: null as number | null, cheque_issue_date: '', cheque_due_date: '', cheque_bank: '', cheque_payee: '', note: '' })
 const noteRequired = computed(() => !!dlg.value && ((dlg.value.type === 'decision' && dlg.value.action === 'RETURN') || (dlg.value.type === 'note' && dlg.value.mode !== 'followup')))
 const noteLabel = computed(() => (dlg.value?.type === 'decision' ? (dlg.value.action === 'RETURN' ? 'دلیل بازگشت به تدارکات' : 'توضیح / دلیل انتخاب') : (dlg.value?.type === 'note' && dlg.value.mode === 'followup' ? 'توضیح پیگیری (اختیاری)' : 'دلیل')))
@@ -438,7 +462,7 @@ const dlgTitle = computed(() => {
   const d = dlg.value
   if (!d) return ''
   return ({ quote: d.type === 'quote' && d.quote ? 'ویرایش استعلام' : 'ثبت استعلام', payment: 'ثبت پرداخت', file: d.type === 'file' && d.mode === 'deliver' ? 'ثبت تحویل به انبار' : 'رسید انبار',
-    qty: 'ثبت تحویل جزئی', due: 'تغییر موعد تحویل',
+    qty: 'ثبت محموله', due: 'تغییر موعد تحویل',
     decision: d.type === 'decision' && d.action === 'APPROVE' ? 'تایید مدیر' : 'بازگشت به تدارکات', note: d.type === 'note' && d.mode === 'cancel' ? 'ابطال کالا' : d.type === 'note' && d.mode === 'followup' ? 'ثبت پیگیری' : 'تغییر وضعیت درخواست' } as Record<string, string>)[d.type]
 })
 function reset(d: Dlg) { dlg.value = d; errs.value = {}; dlgError.value = ''; files.value = []; note.value = '' }
@@ -447,7 +471,7 @@ function openQuote(item: FlowItem, quote?: FlowQuote) {
   reset({ type: 'quote', item, quote })
   Object.assign(qf, { supplier_id: quote?.supplier_id ?? null, supplier_name: quote?.supplier_name ?? '', unit_price: quote?.unit_price ?? null, payment_model: quote?.payment_model ?? (quote?.payment_method === 'CASH' ? 'FULL_CASH' : quote?.payment_method === 'CHEQUE' ? 'CHEQUE' : ''),
     stages: (quote?.stages ?? []).map(s => ({ kind: s.kind, timing: s.timing, amount: s.amount, due_date: s.due_date ?? '' })),
-    received_date: quote?.received_date ?? '', validity_days: quote?.validity_days ?? null, delivery_days: quote?.delivery_days ?? null, payment_terms: quote?.payment_terms ?? '', note: quote?.note ?? '' })
+    received_date: quote?.received_date ?? '', validity_days: quote?.validity_days ?? null, delivery_days: quote?.delivery_days ?? null, payment_terms: quote?.payment_terms ?? '', note: quote?.note ?? '', is_official: !!quote?.is_official })
   if (quote?.file) files.value = [quote.file]
 }
 function openPayment(item: FlowItem) {
@@ -470,10 +494,19 @@ function onStageChange() {
   pf.amount = s.remaining ?? s.amount
 }
 // quotation payment plan helpers
-const quoteTotal = computed(() => {
+// same rounding as the backend (finance.quote_amounts)
+const vatRate = computed(() => meta.value?.vat_rate ?? 0)
+const quoteNet = computed(() => {
   const d = dlg.value
   return d && d.type === 'quote' ? Math.round((qf.unit_price ?? 0) * Number(d.item.quantity)) : 0
 })
+const quoteVat = computed(() => (qf.is_official ? Math.round(quoteNet.value * vatRate.value / 100) : 0))
+const quoteTotal = computed(() => quoteNet.value + quoteVat.value)
+// toggling VAT moves the difference onto the last stage, so the plan still adds up
+function onVatChange() {
+  const last = qf.stages.at(-1)
+  if (last) last.amount = Math.max((last.amount ?? 0) + stagesDiff.value, 0) || null
+}
 const stagesSum = computed(() => qf.stages.reduce((n, s) => n + (s.amount ?? 0), 0))
 const stagesDiff = computed(() => quoteTotal.value - stagesSum.value)
 function addStage() {
@@ -488,7 +521,9 @@ function onModelChange() {
 }
 const qtyValue = ref<number | null>(null)
 const dueValue = ref('')
-const openQty = (item: FlowItem) => { reset({ type: 'qty', item }); qtyValue.value = null }
+const shipment = reactive({ date: '', note: '' })
+const fmtQty = (n?: number | null) => Number(n ?? 0).toLocaleString('en-US', { maximumFractionDigits: 3 })
+const openQty = (item: FlowItem) => { reset({ type: 'qty', item }); qtyValue.value = null; Object.assign(shipment, { date: '', note: '' }) }
 const openDue = (item: FlowItem) => { reset({ type: 'due', item }); dueValue.value = item.delivery_due_date ?? '' }
 const openFollow = (item: FlowItem) => reset({ type: 'note', item, mode: 'followup' })
 const openFile = (item: FlowItem, mode: 'deliver' | 'receipt') => reset({ type: 'file', item, mode })
@@ -523,7 +558,7 @@ async function submitDialog() {
     let r: FlowRequest
     let ok = 'ثبت شد'
     if (d.type === 'quote') {
-      const body = { supplier_id: qf.supplier_id, supplier_name: qf.supplier_id ? null : qf.supplier_name, unit_price: qf.unit_price, payment_model: qf.payment_model || null,
+      const body = { is_official: qf.is_official, supplier_id: qf.supplier_id, supplier_name: qf.supplier_id ? null : qf.supplier_name, unit_price: qf.unit_price, payment_model: qf.payment_model || null,
         stages: qf.payment_model && qf.payment_model !== 'FULL_CASH' ? qf.stages.map(s => ({ kind: s.kind, timing: s.timing, amount: s.amount, due_date: s.due_date || null })) : null, received_date: qf.received_date || null,
         validity_days: qf.validity_days || null, delivery_days: qf.delivery_days || null, payment_terms: qf.payment_terms, note: qf.note, file_id: files.value[0] && files.value[0].id !== d.quote?.file?.id ? fileId : null }
       r = await store.saveQuote(id, d.item.id, body, d.quote?.id)
@@ -545,7 +580,7 @@ async function submitDialog() {
       r = await store.decide(id, d.item.id, { action: d.action, quote_id: d.action === 'APPROVE' ? pickedQuote[d.item.id] : null, note: note.value.trim() || null })
       ok = d.action === 'APPROVE' ? 'کالا تایید و به مالی ارجاع شد' : 'کالا به تدارکات بازگشت'
     }
-    else if (d.type === 'qty') { r = await store.deliver(id, d.item.id, Number(qtyValue.value)); ok = 'تحویل ثبت شد' }
+    else if (d.type === 'qty') { r = await store.deliver(id, d.item.id, { quantity: qtyValue.value, delivery_date: shipment.date || null, note: shipment.note || null, file_id: fileId ?? null }); ok = 'تحویل ثبت شد' }
     else if (d.type === 'due') { r = await store.setDeliveryDue(id, d.item.id, dueValue.value); ok = 'موعد تحویل ثبت شد' }
     else if (d.mode === 'followup' && d.item) { r = await store.followup(id, d.item.id, note.value.trim()); ok = 'پیگیری ثبت شد' }
     else if (d.mode === 'cancel' && d.item) { r = await store.itemStatus(id, d.item.id, { status: 'CANCELLED', note: note.value.trim() || null }); ok = 'کالا ابطال شد' }

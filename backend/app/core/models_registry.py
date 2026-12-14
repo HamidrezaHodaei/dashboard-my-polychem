@@ -91,10 +91,12 @@ from app.modules.purchases.models import (  # noqa: F401,E402
     PurchaseInquiry,
     PurchaseInquiryItem,
     PurchaseItem,
+    PurchaseItemDelivery,
     PurchaseItemPayment,
     PurchaseItemQuote,
     PurchaseOption,
     PurchaseProduct,
     PurchaseRequest,
+    PurchaseSetting,
     PurchaseSla,
 )

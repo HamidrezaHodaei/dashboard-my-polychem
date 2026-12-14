@@ -3,7 +3,8 @@ Official inquiry (price comparison) report of a purchase request -- generated fr
 
 Nothing here is typed in again: the report is built from the request, its items and the quotations procurement
 registered (plus the manager's choice). Only fields that exist in the data model appear (the paper form also has
-pro-forma number, VAT, carriage... which the system does not record -- they are left out, never invented).
+pro-forma number, carriage... which the system does not record -- they are left out, never invented).
+VAT is recorded for official purchases only and is shown separately (`total_price` stays the amount before VAT).
 
 Versions: `snapshot()` is called after every change that alters the report (quotation saved / deleted, sent to the
 manager, manager's decision). A snapshot is written only when the content really changed (hash), so the version
@@ -37,19 +38,25 @@ def build(req: PurchaseRequest) -> dict:
     for it in req.items:
         if it.item_status == IS.CANCELLED or not it.quotes:
             continue
-        quotes = sorted(it.quotes, key=lambda q: (S._dec(q.unit_price), q.id))
+        quotes = sorted(it.quotes, key=lambda q: (FIN.gross_unit(q), q.id))
         sel = next((q for q in it.quotes if q.id == it.selected_quote_id), None)
-        qty = S._dec(it.quantity)
+        shown = quotes[:SLOTS]
+        if sel is not None and sel not in shown:   # the manager's choice is always on the sheet
+            shown = shown[:SLOTS - 1] + [sel]
+
+        def money(q):
+            net, vat, _ = FIN.quote_amounts(q, it.quantity)
+            out = {"supplier": q.supplier_name, "unit_price": S.num(q.unit_price), "total_price": S.num(net)}
+            if q.vat_rate is not None:
+                out |= {"vat_rate": float(q.vat_rate), "vat_amount": S.num(vat)}
+            return out
+
         items.append({
             "name": it.name, "unit": it.unit, "quantity": S.num(it.quantity), "usage": req.requester_unit,
-            "offers": [{
-                "supplier": q.supplier_name, "unit_price": S.num(q.unit_price), "total_price": S.num(S._dec(q.unit_price) * qty),
-                "selected": q.id == it.selected_quote_id,
-            } for q in quotes[:SLOTS]],
+            "offers": [money(q) | {"selected": q.id == it.selected_quote_id} for q in shown],
             "more_offers": max(len(quotes) - SLOTS, 0),
             "winner": None if sel is None else {
-                "supplier": sel.supplier_name, "unit_price": S.num(sel.unit_price),
-                "total_price": S.num(S._dec(sel.unit_price) * qty),
+                **money(sel),
                 "pay_model": L.PAY_MODEL.get(sel.payment_model.value) if sel.payment_model else (L.PAY_METHOD.get(sel.payment_method.value) if sel.payment_method else None),
                 "pay_stages": [f"{L.PAY_METHOD[s.kind.value]} {S.num(s.amount):,} ریال ({L.STAGE_TIMING[s.timing.value]})" for s in sel.stages] if len(sel.stages) > 1 else [],
                 "payment_terms": sel.payment_terms, "delivery_days": sel.delivery_days,
@@ -189,9 +196,15 @@ def to_docx(rep: dict) -> bytes:
     table(heads, rows)
     para("")
     para("مشخصات تامین‌کنندهٔ برنده", bold=True)
-    wrows = [[it["name"], w["supplier"], f"{w['total_price']:,}", w["pay_model"] or "", " + ".join(w["pay_stages"]) or (w["payment_terms"] or ""),
+    wrows = [[it["name"], w["supplier"], f"{w['total_price']:,}", f"{w.get('vat_amount', 0):,}",
+              f"{w['total_price'] + w.get('vat_amount', 0):,}", w["pay_model"] or "", " + ".join(w["pay_stages"]) or (w["payment_terms"] or ""),
               w["delivery_days"] or "", w["manager_note"] or w["note"] or ""] for it in d["items"] if (w := it["winner"])]
-    table(["کالا", "تامین‌کننده", "قیمت کل (ریال)", "مدل پرداخت", "شرایط پرداخت", "مدت تحویل (روز)", "توضیحات"], wrows)
+    table(["کالا", "تامین‌کننده", "قیمت کل (ریال)", "ارزش افزوده", "با ارزش افزوده", "مدل پرداخت", "شرایط پرداخت", "مدت تحویل (روز)", "توضیحات"], wrows)
+    winners = [it["winner"] for it in d["items"] if it["winner"]]
+    if winners:
+        net = sum(w["total_price"] for w in winners)
+        vat = sum(w.get("vat_amount", 0) for w in winners)
+        para(f"جمع منتخب: {net:,} ریال   |   ارزش افزوده: {vat:,} ریال   |   جمع قابل پرداخت: {net + vat:,} ریال", bold=True)
     para("")
     table(["کارشناس خرید (نام، تاریخ، امضا)", "سرپرست/رئیس خرید", "مدیر بازرگانی", "مدیر عامل"], [["", "", "", ""]])
     buf = io.BytesIO()

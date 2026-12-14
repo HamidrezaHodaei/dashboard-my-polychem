@@ -431,7 +431,7 @@ def save_items(actor: User, request_id: int, body: ItemsIn, ip: str | None = Non
             d["name"], d["_code"] = prod.name, prod.code
         elif old is not None:  # an item already in the request keeps its catalog link (or its legacy free-text name)
             d["product_id"], d["_code"] = old.product_id, old.product_code
-            d["name"] = old.name if old.product_id else d["name"]
+            d["name"] = old.name
         else:
             raise InvalidInputError("کالا را از فهرست کالاهای ثبت‌شده انتخاب کنید.", f"{f}.product_id")
         _need(d["name"], "نام کالا را وارد کنید.", f"{f}.name")

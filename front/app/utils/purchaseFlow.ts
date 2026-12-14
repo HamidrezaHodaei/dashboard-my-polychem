@@ -16,6 +16,7 @@ export interface FlowMeta {
   subjects: FlowOpt[]
   pay_methods: FlowOpt[]
   sla: { priority: string, label: string, amount: number, unit: 'DAYS' | 'HOURS' }[]
+  vat_rate: number
   my_permissions: Record<'read' | 'warehouse' | 'procure' | 'manager' | 'finance' | 'settings' | 'manage_catalog' | 'delete', boolean>
   today: string
 }
@@ -90,6 +91,10 @@ export interface FlowFin {
   stages: PayStage[]
 }
 export interface FlowQuote {
+  is_official?: boolean
+  vat_rate?: number | null
+  net_price?: number
+  vat_amount?: number
   payment_model?: PayModel | null
   payment_model_label?: string | null
   stages?: PayStage[]
@@ -170,6 +175,7 @@ export interface FlowItem {
   responsible_user_id?: number | null
   delivered_quantity?: number
   remaining_quantity?: number
+  deliveries?: { id: number, quantity: number, date_jalali: string, note: string | null, file: PFile | null, recorded_by_name: string | null, recorded_at: string | null }[]
   last_followup_at?: string | null
   last_followup_note?: string | null
   payment?: FlowPayment | null

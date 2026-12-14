@@ -51,7 +51,7 @@ export const usePurchaseFlowStore = defineStore('purchaseFlow', () => {
   const setDeliveryDue = (id: number, item: number, due_date: string) => put(id, `items/${item}/delivery-due`, { due_date })
   const setResponsible = (id: number, item: number, user_id: number | null) => put(id, `items/${item}/responsible`, { user_id })
   const followup = (id: number, item: number, note: string) => post(id, `items/${item}/followup`, { note: note || null })
-  const deliver = (id: number, item: number, quantity: number, file_id?: string | null) => post(id, `items/${item}/delivery`, { quantity, file_id: file_id ?? null })
+  const deliver = (id: number, item: number, body: Record<string, unknown>) => post(id, `items/${item}/delivery`, body)
   const reminders = () => apiFetch<ReminderRow[]>(`${B}/reminders`)
   const reminderConfig = () => apiFetch<ReminderConfig>(`${B}/reminders/config`)
   const saveReminderConfig = (body: ReminderConfig) => apiFetch<ReminderConfig>(`${B}/reminders/config`, { method: 'PUT', body: body as unknown as Record<string, unknown> })
@@ -63,7 +63,8 @@ export const usePurchaseFlowStore = defineStore('purchaseFlow', () => {
   const options = (kind?: string) => apiFetch<{ id: number, kind: string, label: string, sort_order: number, is_active: boolean, used_count: number }[]>(`${B}/options`, { query: { kind } })
   const saveOption = (body: Record<string, unknown>, id?: number) => apiFetch(`${B}/options${id ? `/${id}` : ''}`, { method: id ? 'PATCH' : 'POST', body })
   const deleteOption = (id: number) => apiFetch(`${B}/options/${id}`, { method: 'DELETE' })
+  const saveVat = (rate: number) => apiFetch(`${B}/vat`, { method: 'PUT', body: { rate } })
   const saveSla = (rows: { priority: string, amount: number, unit: string }[]) => apiFetch(`${B}/sla`, { method: 'PUT', body: { rows } })
 
-  return { meta, loadMeta, list, fetchOne, create, update, remove, setStatus, setSupplyPlace, saveQuote, deleteQuote, submitToManager, decide, pay, transact, setDeliveryDue, setResponsible, followup, deliver, reminders, reminderConfig, saveReminderConfig, chequeStatus, financeReturn, itemStatus, receipt, requestChange, decideChange, kpi, exportKpi, options, saveOption, deleteOption, saveSla }
+  return { meta, loadMeta, list, fetchOne, create, update, remove, setStatus, setSupplyPlace, saveQuote, deleteQuote, submitToManager, decide, pay, transact, setDeliveryDue, setResponsible, followup, deliver, reminders, reminderConfig, saveReminderConfig, chequeStatus, financeReturn, itemStatus, receipt, requestChange, decideChange, kpi, exportKpi, options, saveOption, deleteOption, saveSla, saveVat }
 })

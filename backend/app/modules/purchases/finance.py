@@ -10,7 +10,7 @@ Derived:  covered amount, balance, per-stage progress, status (UNPAID / PARTIAL 
 A cheque counts as covered while it is ISSUED or CLEARED; a BOUNCED / CANCELLED cheque stops counting, which
 reopens its stage automatically.
 """
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from app.modules.purchases import labels as L
 from app.utils.jalali import format_jalali
@@ -23,6 +23,19 @@ _LIVE = (ChequeStatus.ISSUED, ChequeStatus.CLEARED)
 
 def _amt(v) -> Decimal:
     return S._dec(v) or ZERO
+
+
+def quote_amounts(q: PurchaseItemQuote, quantity) -> tuple[Decimal, Decimal, Decimal]:
+    """(net, VAT, payable) of a quotation in whole rials. THE one place a quotation is priced."""
+    one = Decimal(1)
+    net = (_amt(q.unit_price) * _amt(quantity)).quantize(one, ROUND_HALF_UP)
+    vat = (net * _amt(q.vat_rate) / 100).quantize(one, ROUND_HALF_UP)
+    return net, vat, net + vat
+
+
+def gross_unit(q: PurchaseItemQuote) -> Decimal:
+    """Unit price including VAT: what quotations are compared by."""
+    return _amt(q.unit_price) * (100 + _amt(q.vat_rate)) / 100
 
 
 def selected_quote(it: PurchaseItem) -> PurchaseItemQuote | None:
@@ -51,7 +64,7 @@ def summary(it: PurchaseItem) -> dict | None:
     q = selected_quote(it)
     if q is None:
         return None
-    total = _amt(q.unit_price) * _amt(it.quantity)
+    total = quote_amounts(q, it.quantity)[2]
     plan = _plan(q, total)
     legacy = _amt(it.payment.amount) if it.payment is not None else ZERO
 

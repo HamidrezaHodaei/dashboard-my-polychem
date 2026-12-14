@@ -30,7 +30,7 @@ from app.modules.purchases import flow
 from app.modules.purchases import services as S
 from app.modules.purchases.flow_schemas import (
     ChangeDecisionIn, ChequeStatusIn, FinanceReturnIn, FlowRequestIn, ItemStatusIn, ManagerDecisionIn, OptionIn, PaymentIn, QuoteIn, ReceiptIn,
-    TransactionIn, DeliveryDueIn, DeliveryIn, FollowupIn, ReminderConfigIn, ResponsibleIn,
+    TransactionIn, VatIn, DeliveryDueIn, DeliveryIn, FollowupIn, ReminderConfigIn, ResponsibleIn,
     SlaIn, StatusIn, SubmitItemsIn, SupplyPlaceIn,
 )
 from app.core.request_schemas import ChangeRequestIn
@@ -90,6 +90,13 @@ def get_sla():
 @require_authenticated
 def put_sla():
     return success_response(data=flow.save_sla(g.current_user, SlaIn.model_validate(_json()), request.remote_addr))
+
+
+@bp.put("/vat")
+@require_authenticated
+def put_vat():
+    body = VatIn.model_validate(_json())
+    return success_response(data={"vat_rate": flow.save_vat_rate(g.current_user, body.rate, request.remote_addr)})
 
 
 @bp.get("/requests")
@@ -215,7 +222,7 @@ def followup(request_id: int, item_id: int):
 @require_authenticated
 def delivery(request_id: int, item_id: int):
     body = DeliveryIn.model_validate(_json())
-    return _ok(flow.record_delivery(g.current_user, request_id, item_id, body.quantity, body.file_id, request.remote_addr))
+    return _ok(flow.record_delivery(g.current_user, request_id, item_id, body, request.remote_addr))
 
 
 def _report_access(actor):

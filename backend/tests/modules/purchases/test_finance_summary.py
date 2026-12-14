@@ -9,7 +9,7 @@ B, A = StageTiming.BEFORE_DELIVERY, StageTiming.AFTER_DELIVERY
 
 
 def _item(stages, txs=(), legacy=None, qty=10, price=1000):
-    q = NS(id=1, unit_price=price, payment_method=PayMethod.CASH, payment_model=None, stages=stages)
+    q = NS(id=1, unit_price=price, payment_method=PayMethod.CASH, payment_model=None, stages=stages, vat_rate=None)
     return NS(quotes=[q], selected_quote_id=1, quantity=qty, transactions=list(txs), payment=legacy)
 
 

@@ -75,6 +75,7 @@ class QuoteIn(_Body):
     payment_method: Literal["CASH", "CHEQUE"] | None = None     # legacy: only used when payment_model is absent
     payment_model: Literal["FULL_CASH", "STAGED", "CHEQUE", "CASH_CHEQUE"] | None = None
     stages: list[StageIn] | None = Field(default=None, max_length=12)
+    is_official: bool = False                  # خرید رسمی: VAT at the configured rate is added
     payment_terms: str | None = Field(default=None, max_length=500)
     file_id: str | None = Field(default=None, max_length=36)
     note: str | None = Field(default=None, max_length=5000)
@@ -143,6 +144,8 @@ class FollowupIn(_Body):
 
 class DeliveryIn(_Body):
     quantity: Decimal = Field(gt=0, max_digits=18, decimal_places=3)
+    delivery_date: str | None = None      # defaults to today
+    note: str | None = Field(default=None, max_length=500)
     file_id: str | None = Field(default=None, max_length=36)
 
 
@@ -163,6 +166,10 @@ class ItemStatusIn(_Body):
     status: Literal["SHIPPING", "DELIVERED", "CANCELLED"]   # «پرداخت‌شده» is set by finance handing the request back
     note: str | None = Field(default=None, max_length=1000)
     file_id: str | None = Field(default=None, max_length=36)   # the warehouse receipt, optionally together with DELIVERED
+
+
+class VatIn(_Body):
+    rate: Decimal = Field(ge=0, le=100, max_digits=5, decimal_places=2)
 
 
 class ReceiptIn(_Body):
