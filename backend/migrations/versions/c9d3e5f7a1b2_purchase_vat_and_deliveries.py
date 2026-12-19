@@ -1,7 +1,7 @@
 """purchase VAT (official purchases + configurable rate) and staged delivery history
 
 Revision ID: c9d3e5f7a1b2
-Revises: 4711ae75b57c
+Revises: 4711ae75b57c, 78431cf2955c
 Create Date: 2026-12-13 12:00:00
 
 MySQL has no transactional DDL, so a run that stops halfway leaves the earlier changes in place while the revision
@@ -12,7 +12,9 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import mysql
 
 revision = "c9d3e5f7a1b2"
-down_revision = "4711ae75b57c"
+# dev and production each generated their own (empty) merge of the same two branches; this revision joins them,
+# so one set of files gives a single head on both servers
+down_revision = ("4711ae75b57c", "78431cf2955c")
 branch_labels = None
 depends_on = None
 
@@ -29,6 +31,19 @@ def _file_id_type():
         "SELECT CHARACTER_SET_NAME, COLLATION_NAME FROM information_schema.COLUMNS "
         "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'purchase_files' AND COLUMN_NAME = 'id'")).one()
     return mysql.VARCHAR(36, charset=charset, collation=collation)
+
+
+def _fk(target: str, ondelete: str) -> list:
+    """The foreign key to `target`, or nothing when the server can not form it: MySQL / MariaDB refuse a key that
+    points at a MyISAM table (errno 150). Such a database enforces no foreign keys on those tables anyway."""
+    bind = op.get_bind()
+    if bind.dialect.name in ("mysql", "mariadb"):
+        engine = bind.execute(sa.text(
+            "SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :t"),
+            {"t": target.split(".")[0]}).scalar()
+        if (engine or "").lower() != "innodb":
+            return []
+    return [sa.ForeignKey(target, ondelete=ondelete)]
 
 
 def upgrade():
@@ -53,11 +68,11 @@ def upgrade():
         op.create_table(
             "purchase_item_deliveries",
             sa.Column("id", BIG, primary_key=True, autoincrement=True),
-            sa.Column("item_id", BIG, sa.ForeignKey("purchase_items.id", ondelete="CASCADE"), nullable=False),
+            sa.Column("item_id", BIG, *_fk("purchase_items.id", "CASCADE"), nullable=False),
             sa.Column("quantity", sa.Numeric(18, 3), nullable=False),
             sa.Column("delivery_date", sa.Date(), nullable=False),
             sa.Column("note", sa.String(length=500), nullable=True),
-            sa.Column("file_id", _file_id_type(), sa.ForeignKey("purchase_files.id", ondelete="SET NULL"), nullable=True),
+            sa.Column("file_id", _file_id_type(), *_fk("purchase_files.id", "SET NULL"), nullable=True),
             sa.Column("recorded_by_name", sa.String(length=200), nullable=True),
             sa.Column("created_at", sa.DateTime(), nullable=False),
             # the index is part of CREATE TABLE, so it can never be missing while the table exists

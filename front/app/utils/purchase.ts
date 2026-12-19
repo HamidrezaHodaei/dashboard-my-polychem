@@ -222,6 +222,8 @@ export function stageOf(status: PurchaseStatus): number {
 
 export interface CatalogProduct { id: number, name: string, code: string | null, category_id: number | null, category_name: string | null, is_active: boolean, used_count?: number, unit?: string | null }
 
+export interface ProductImportResult { rows: number, created: number, existing: number, units_filled: number, problems_count: number, problems: { line: number, code: string, name: string, reason: string }[] }
+
 export const reviewTone: Record<ReviewStatus, string> = {
   PENDING_REVIEW: 'bg-amber-100 text-amber-800',
   APPROVED: 'bg-emerald-100 text-emerald-800',

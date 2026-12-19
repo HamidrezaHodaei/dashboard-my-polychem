@@ -24,7 +24,7 @@ from flask import Blueprint, g, request, send_file
 
 from app.core.auth.decorators import require_authenticated
 from app.core.export_files import XLSX_MIME, _safe
-from app.modules.purchases import catalog, direct, files, reports, services
+from app.modules.purchases import catalog, catalog_import, direct, files, reports, services
 from app.modules.purchases.schemas import (
     ApproveReferenceIn, BasicIn, BudgetIn, DirectIn, InquiriesIn, ItemsIn, NoteIn, ProductIn, ResultIn, ReviewIn, SelectionIn,
 )
@@ -78,6 +78,13 @@ def products():
 @require_authenticated
 def create_product():
     return success_response(data=catalog.create_product(g.current_user, ProductIn.model_validate(_json()), request.remote_addr), status_code=201)
+
+
+@bp.post("/products/import")
+@require_authenticated
+def import_products():
+    """Admin: add the NEW products of a Sepidar goods export (xlsx, multipart field `file`)."""
+    return success_response(data=catalog_import.import_products(g.current_user, request.files.get("file"), request.remote_addr))
 
 
 @bp.patch("/products/<int:product_id>")

@@ -17,6 +17,8 @@
           <option value="">همه گروه‌ها</option>
           <option v-for="c in store.meta?.categories" :key="c.id" :value="String(c.id)">{{ c.name }}</option>
         </select>
+        <input ref="fileInput" type="file" accept=".xlsx" class="hidden" @change="onPick">
+        <Button variant="outline" :disabled="importing" @click="fileInput?.click()">{{ importing ? 'در حال ایمپورت…' : 'ایمپورت از اکسل' }}</Button>
         <NuxtLink to="/procurement/purchases" class="mr-auto text-sm text-primary hover:underline">بازگشت به گزارشات خرید</NuxtLink>
       </div>
       <p v-if="error" class="p-4 text-sm text-destructive">{{ error }}</p>
@@ -52,6 +54,32 @@
       </div>
     </Card>
 
+    <Dialog v-model:open="resultOpen">
+      <DialogContent dir="rtl" class="max-w-2xl">
+        <DialogHeader><DialogTitle>نتیجهٔ ایمپورت اکسل</DialogTitle></DialogHeader>
+        <div v-if="result" class="space-y-3 text-sm">
+          <dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div class="rounded-lg border p-3"><dt class="text-xs text-muted-foreground">ردیف‌های فایل</dt><dd class="text-lg font-semibold">{{ count(result.rows) }}</dd></div>
+            <div class="rounded-lg border p-3"><dt class="text-xs text-muted-foreground">کالای جدید</dt><dd class="text-lg font-semibold text-emerald-700">{{ count(result.created) }}</dd></div>
+            <div class="rounded-lg border p-3"><dt class="text-xs text-muted-foreground">تکراری (ردشده)</dt><dd class="text-lg font-semibold">{{ count(result.existing) }}</dd></div>
+            <div class="rounded-lg border p-3"><dt class="text-xs text-muted-foreground">واحدِ تکمیل‌شده</dt><dd class="text-lg font-semibold">{{ count(result.units_filled) }}</dd></div>
+          </dl>
+          <p class="text-muted-foreground">کالاهای تکراری (کد موجود) دوباره ثبت نشدند؛ فقط اگر واحدشان خالی بود از روی فایل پر شد.</p>
+          <div v-if="result.problems_count" class="space-y-2">
+            <p class="font-medium text-destructive">{{ count(result.problems_count) }} ردیف ثبت نشد:</p>
+            <div class="max-h-60 overflow-auto rounded-md border">
+              <table class="w-full text-xs">
+                <thead class="bg-muted/50"><tr><th class="p-2 text-right">ردیف</th><th class="p-2 text-right">کد</th><th class="p-2 text-right">عنوان</th><th class="p-2 text-right">علت</th></tr></thead>
+                <tbody><tr v-for="p in result.problems" :key="p.line" class="border-t"><td class="p-2">{{ count(p.line) }}</td><td class="p-2" dir="ltr"><span class="block text-right">{{ p.code || '—' }}</span></td><td class="p-2">{{ p.name || '—' }}</td><td class="p-2">{{ p.reason }}</td></tr></tbody>
+              </table>
+            </div>
+            <p v-if="result.problems_count > result.problems.length" class="text-xs text-muted-foreground">فقط {{ count(result.problems.length) }} مورد اول نمایش داده شد.</p>
+          </div>
+        </div>
+        <DialogFooter><Button @click="resultOpen = false">بستن</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+
     <Dialog v-model:open="formOpen">
       <DialogContent dir="rtl">
         <DialogHeader><DialogTitle>{{ editing ? 'ویرایش کالا' : 'تعریف کالای جدید' }}</DialogTitle></DialogHeader>
@@ -81,7 +109,7 @@
 <script setup lang="ts">
 import { ApiError } from '~/services/backendApi'
 import { count, fieldErrors } from '~/utils/purchase'
-import type { CatalogProduct } from '~/utils/purchase'
+import type { CatalogProduct, ProductImportResult } from '~/utils/purchase'
 
 definePageMeta({ title: 'مدیریت کالاهای خرید' })
 
@@ -113,6 +141,26 @@ async function reload(p = page.value) {
 }
 let timer: ReturnType<typeof setTimeout> | undefined
 const debounced = () => { clearTimeout(timer); timer = setTimeout(() => reload(1), 350) }
+
+const fileInput = ref<HTMLInputElement | null>(null)
+const importing = ref(false)
+const resultOpen = ref(false)
+const result = ref<ProductImportResult | null>(null)
+async function onPick(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''           // the same file can be chosen again later
+  if (!file) return
+  importing.value = true
+  try {
+    result.value = await store.importProducts(file)
+    resultOpen.value = true
+    store.meta = null
+    await Promise.all([reload(1), store.loadMeta()])
+  }
+  catch (err) { notify.error('ایمپورت انجام نشد', err instanceof ApiError ? err.message : undefined) }
+  finally { importing.value = false }
+}
 
 const formOpen = ref(false)
 const editing = ref<CatalogProduct | null>(null)

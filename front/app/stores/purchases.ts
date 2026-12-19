@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { apiDownload, apiFetch, apiFetchBlob, apiFetchPage } from '~/services/backendApi'
-import type { CatalogProduct, Dashboard, DirectPurchase, PFile, PurchaseFilters, PurchaseMeta, PurchaseRequest, PurchaseRow, StepKey } from '~/utils/purchase'
+import type { CatalogProduct, Dashboard, DirectPurchase, PFile, PurchaseFilters, PurchaseMeta, PurchaseRequest, PurchaseRow, StepKey, ProductImportResult } from '~/utils/purchase'
 
 const emptyFilters = (): PurchaseFilters => ({
   date_from: '', date_to: '', category_id: '', status: '', review_status: '', supplier: '', unit: '', request_no: '', item: '', granularity: 'month',
@@ -133,6 +133,12 @@ export const usePurchasesStore = defineStore('purchases', () => {
   const saveProduct = (body: Record<string, unknown>, id?: number) =>
     apiFetch<CatalogProduct>(id ? `/purchases/products/${id}` : '/purchases/products', { method: id ? 'PATCH' : 'POST', body })
   const deleteProduct = (id: number) => apiFetch(`/purchases/products/${id}`, { method: 'DELETE' })
+  /** Sepidar goods export (xlsx): adds only the new codes, fills empty units */
+  const importProducts = (file: File) => {
+    const fd = new FormData()
+    fd.append('file', file)
+    return apiFetch<ProductImportResult>('/purchases/products/import', { method: 'POST', body: fd })
+  }
 
   async function upload(file: File): Promise<PFile> {
     const fd = new FormData()
@@ -155,6 +161,6 @@ export const usePurchasesStore = defineStore('purchases', () => {
     directRows, directTotal, directPage, directLoading, loadDirect, saveDirect, deleteDirect, setReview,
     meta, filters, dashboard, dashLoading, dashError, rows, total, page, perPage, sort, direction, kpi, listLoading, listError,
     can, loadMeta, loadDashboard, loadList, applyFilters, resetFilters, setSort, setPage,
-    fetchOne, create, saveStep, action, remove, searchSuppliers, searchProducts, searchUnits, listProducts, saveProduct, deleteProduct, upload, downloadFile, exportExcel, exportRows,
+    fetchOne, create, saveStep, action, remove, searchSuppliers, searchProducts, searchUnits, listProducts, saveProduct, deleteProduct, importProducts, upload, downloadFile, exportExcel, exportRows,
   }
 })
