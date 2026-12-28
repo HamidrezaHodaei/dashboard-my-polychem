@@ -122,7 +122,6 @@ const baseNav: SidebarProps['nav'] = [
         title: 'انبار',
         icon: 'lucide:warehouse',
         activeRoute: ['/inventory'],
-        navKey: 'purchase_warehouse',
         children: [
           {
             title: 'داشبورد درخواست خرید',
@@ -144,6 +143,14 @@ const baseNav: SidebarProps['nav'] = [
               to: '/inventory/new',
             },
             navKey: 'purchase_warehouse',
+          },
+          {
+            title: 'مدیریت کالا',
+            link: {
+              to: '/inventory/products',
+            },
+            navKey: ['purchase_warehouse', 'purchase_reports'],
+            permission: 'procurement.purchase.manage_catalog',
           },
         ],
       },
@@ -205,13 +212,6 @@ const baseNav: SidebarProps['nav'] = [
             title: 'گزارشات خرید',
             link: {
               to: '/procurement/purchases',
-            },
-            navKey: 'purchase_reports',
-          },
-          {
-            title: 'گزارش مدیریتی خرید',
-            link: {
-              to: '/procurement/purchases/management',
             },
             navKey: 'purchase_reports',
           },
@@ -334,7 +334,7 @@ const nav = computed<SidebarProps['nav']>(() => baseNav
     items: group.items
       .filter(item => !item.adminOnly || auth.isAdmin)
       .map(item => ('children' in item
-        ? { ...item, children: item.children.filter(c => (!c.adminOnly || auth.isAdmin) && keyVisible(c.navKey)) }
+        ? { ...item, children: item.children.filter(c => (!c.adminOnly || auth.isAdmin) && keyVisible(c.navKey) && (!c.permission || auth.hasPermission(c.permission))) }
         : item))
       .filter(item => 'children' in item ? item.children.length > 0 : keyVisible((item as { navKey?: string | string[] }).navKey)),
   }))

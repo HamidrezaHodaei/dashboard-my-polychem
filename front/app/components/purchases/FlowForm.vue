@@ -122,10 +122,10 @@ const typeOptions = (l: Line) => [...new Set([...(l.request_type ? [l.request_ty
 let seq = 0
 const blank = (): Line => ({ key: ++seq, name: '', product_id: null, product_code: null, category_id: null, categoryFromProduct: false, unit: '', unitFromProduct: false, quantity: null, current_stock: null, reorder_point: null, request_type: '', purchase_subject: '', priority: '', locked: false })
 const fromItem = (i: FlowItem): Line => ({
-  ...blank(), id: i.id, name: i.name, product_id: i.product_id, product_code: i.product_code, category_id: i.category_id, categoryFromProduct: true,
+  ...blank(), id: i.id, name: i.name, product_id: i.product_id, product_code: i.product_code, category_id: i.category_id, categoryFromProduct: i.category_id != null,
   unit: i.unit, unitFromProduct: true, quantity: i.quantity, current_stock: i.current_stock, reorder_point: i.reorder_point,
   request_type: i.request_type ?? '', purchase_subject: i.purchase_subject ?? '', priority: i.priority ?? '',
-  locked: i.status === 'CANCELLED' || ['IN_FINANCE', 'PAID', 'SHIPPING', 'DELIVERED'].includes(i.status),
+  locked: i.status === 'CANCELLED' || ['AWAITING_RECEIPT', 'IN_FINANCE', 'PAID', 'SHIPPING', 'DELIVERED'].includes(i.status),
 })
 const lines = reactive<Line[]>(props.edit?.items.length ? props.edit.items.map(fromItem) : [blank()])
 const addLine = () => lines.push(blank())

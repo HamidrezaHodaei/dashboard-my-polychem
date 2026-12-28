@@ -105,6 +105,7 @@ def _set_due(iid, days_from_today):
     pr = (item.priority or flow.PurchasePriority.NORMAL).value
     amount, unit = flow.sla_map().get(pr, flow.DEFAULT_SLA[pr])
     req.submitted_at = S._now() - flow._delta(amount, unit) + timedelta(days=days_from_today)
+    item.delivery_deadline_at = None      # a delivered line keeps its deadline; this helper moves time on purpose
     db.session.commit()
     assert reminders.due_date_for(req, item) == tehran_today() + timedelta(days=days_from_today)
 

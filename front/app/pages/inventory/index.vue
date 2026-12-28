@@ -7,6 +7,7 @@
       :action-label="store.meta?.my_permissions.warehouse ? 'ثبت درخواست خرید' : undefined"
       @action="navigateTo('/inventory/new')"
     />
+    <InventoryTabs />
     <PurchasesFlowList base="/inventory" sync-query />
   </ContainerWrapper>
 </template>

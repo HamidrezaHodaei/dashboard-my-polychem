@@ -49,7 +49,7 @@ def register_subscription():
         g.current_user.id, endpoint=body.endpoint, p256dh=body.p256dh, auth=body.auth,
         user_agent=request.headers.get("User-Agent"), label=body.label,
     )
-    return success_response(data=push.device_dict(sub, sub.endpoint_hash), status_code=201)
+    return success_response(data={**push.device_dict(sub, sub.endpoint_hash), "renew": sub.renew}, status_code=201)
 
 
 @bp.post("/subscriptions/detach")

@@ -24,14 +24,15 @@ export async function currentPushSubscription(): Promise<PushSubscription | null
 
 /** Sign-out: forget this device on the server (for the signed-in user only) and drop the browser subscription,
  *  so the next person on this browser gets a fresh endpoint of their own. Best effort, never throws. */
-export async function detachCurrentDevice(userId?: number | null): Promise<void> {
+export async function detachCurrentDevice(userId?: number | null, { keepChoice = false } = {}): Promise<void> {
   try {
     const sub = await currentPushSubscription()
     if (sub) {
       await apiFetch('/push/subscriptions/detach', { method: 'POST', body: { endpoint: sub.endpoint } }).catch(() => {})
       await sub.unsubscribe().catch(() => {})
     }
-    if (userId) localStorage.removeItem(pushFlagKey(userId))
+    // sign-out keeps this user's own «on» choice, so their next sign-in here receives pushes again
+    if (userId && !keepChoice) localStorage.removeItem(pushFlagKey(userId))
   }
   catch { /* nothing to detach */ }
 }

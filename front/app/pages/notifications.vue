@@ -185,7 +185,7 @@ const store = useNotificationsStore()
 const items = ref<AppNotification[]>([])
 const hasMore = ref(false)
 const nextBeforeId = ref<number | null>(null)
-const readFilter = ref<'all' | 'unread' | 'read'>('all')
+const readFilter = ref<'all' | 'unread' | 'read'>('unread')
 const query = ref('')
 const category = ref('')
 const loading = ref(false)
@@ -194,15 +194,15 @@ const push = usePush()
 let requestSeq = 0
 
 const readFilters = [
+  { value: 'unread', label: 'جدید' },
+  { value: 'read', label: 'بازشده‌ها' },
   { value: 'all', label: 'همه' },
-  { value: 'unread', label: 'خوانده‌نشده' },
-  { value: 'read', label: 'خوانده‌شده' },
 ] as const
 
 const iconFor = notificationIcon
 const iconColor = notificationIconColor
-const filtered = computed(() => !!query.value.trim() || !!category.value || readFilter.value !== 'all')
-const emptyText = computed(() => (filtered.value ? 'اعلانی با این شرایط پیدا نشد.' : 'اعلانی وجود ندارد.'))
+const filtered = computed(() => !!query.value.trim() || !!category.value || readFilter.value !== 'unread')
+const emptyText = computed(() => (filtered.value ? 'اعلانی با این شرایط پیدا نشد.' : 'اعلان جدیدی ندارید.'))
 
 async function load(reset: boolean) {
   if (loading.value && !reset) return
@@ -247,7 +247,9 @@ onBeforeUnmount(() => { if (searchTimer) clearTimeout(searchTimer) })
 async function open(n: AppNotification) {
   if (!n.is_read) {
     store.markRead([n.id]).catch(() => {})
-    items.value = items.value.map(x => (x.id === n.id ? { ...x, is_read: true } : x))
+    items.value = readFilter.value === 'unread'
+      ? items.value.filter(x => x.id !== n.id)
+      : items.value.map(x => (x.id === n.id ? { ...x, is_read: true } : x))
   }
   // older notifications were saved with the bare `/crm` link -- send them to the customer bank
   if (n.link) await navigateTo(n.link === '/crm' ? '/crm/customers' : n.link)

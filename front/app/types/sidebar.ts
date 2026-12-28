@@ -30,6 +30,8 @@ export interface SidebarItem {
   icon?: string
   /** Hidden unless the user's /api/me/navigation contains this key (any one of them, when an array). */
   navKey?: string | string[]
+  /** Also requires this permission. */
+  permission?: string
   /** Shown only to admins. */
   adminOnly?: boolean
   badge?: {

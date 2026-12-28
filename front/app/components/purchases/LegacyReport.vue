@@ -1,15 +1,9 @@
+<!-- Embedded as a sub-tab of «گزارشات خرید»: mode="management" (part of the management report) or "legacy". -->
 <template>
-  <ContainerWrapper class="space-y-6 py-6 md:py-8">
-    <NuxtLink to="/procurement/purchases" class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><Icon name="lucide:chevron-right" class="size-4" />گزارشات خرید</NuxtLink>
-    <AccessPageHeader
-      :title="mode === 'management' ? 'گزارش مدیریتی خرید و درخواست‌ها' : 'سوابق قبلی و خریدهای مستقیم'"
-      :description="mode === 'management' ? 'خریدهای ثبت‌شده از طریق درخواست خرید و خریدهای مستقیم به‌صورت جدا، و درخواست‌هایی که هنوز خرید آن‌ها انجام نشده است.' : 'خریدهای مستقیم و سوابق قبلی. گزارش مدیریتی درخواست‌های خرید در بخش «گزارش مدیریتی خرید» قرار دارد.'"
-      section="تدارکات و لجستیک"
-    >
-      <template #actions>
-        <Button v-if="store.can('manage_catalog')" variant="outline" size="sm" class="gap-2" @click="navigateTo('/procurement/purchases/products')">
-          <Icon name="lucide:package-search" class="size-4" />مدیریت کالاها
-        </Button>
+  <div class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-t pt-5">
+      <h2 class="text-lg font-semibold">{{ mode === 'management' ? 'خرید و هزینه‌ها' : 'سوابق قبلی و خریدهای مستقیم' }}</h2>
+      <div class="flex flex-wrap gap-2">
         <template v-if="store.can('export')">
           <Button variant="outline" size="sm" class="gap-2" :disabled="!!busy" @click="exportExcel('all')">
             <Icon :name="busy === 'xlsx' ? 'lucide:loader-circle' : 'lucide:file-spreadsheet'" class="size-4" :class="busy === 'xlsx' && 'animate-spin'" />
@@ -20,8 +14,8 @@
             PDF / چاپ
           </Button>
         </template>
-      </template>
-    </AccessPageHeader>
+      </div>
+    </div>
 
     <!-- filters: one set drives KPIs, charts, groups, the table and every export -->
     <Card class="gap-4 p-4 shadow-none print-hide">
@@ -307,7 +301,7 @@
 
     <PurchasesReviewDialog v-model:open="reviewOpen" :request="reviewRow" @saved="onReviewSaved" />
     <PurchasesDirectDialog v-model:open="directOpen" :edit="directEdit" @saved="refresh" />
-  </ContainerWrapper>
+  </div>
 </template>
 
 <script setup lang="ts">

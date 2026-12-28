@@ -25,7 +25,8 @@ from app.modules.purchases import services as S
 from app.modules.purchases.models import ItemStatus as IS, PurchaseItem, PurchaseRequest, PurchaseStatus as PS
 from app.utils.jalali import format_jalali
 
-ACTIVE_ITEM = (IS.PENDING, IS.INQUIRY, IS.AWAITING_APPROVAL, IS.IN_FINANCE, IS.PAID, IS.SHIPPING)
+ACTIVE_ITEM = (IS.PENDING, IS.INQUIRY, IS.AWAITING_APPROVAL, IS.AWAITING_RECEIPT, IS.IN_FINANCE,
+               IS.PAID, IS.SHIPPING)
 PRIORITIES = ("NORMAL", "URGENT", "EMERGENCY")
 
 

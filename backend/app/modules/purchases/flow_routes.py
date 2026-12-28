@@ -12,6 +12,7 @@ Every handler only parses the body; permissions and rules are in flow.py.
     POST   /requests/<id>/change-request          {reason}  the warehouse expert who registered it
     POST   /requests/<id>/change-request/decision {action: APPROVE|REJECT, note}  procurement
     PUT    /requests/<id>/items/<item>/supply-place        {supply_place}
+    PUT    /requests/<id>/items/<item>/stage-quantity      {quantity}  staged purchase (procurement)
     POST   /requests/<id>/items/<item>/quotes     PUT|DELETE .../quotes/<quote>
     POST   /requests/<id>/submit-to-manager       {item_ids}
     POST   /requests/<id>/items/<item>/decision   {action: APPROVE|RETURN, quote_id, note}  manager
@@ -31,7 +32,7 @@ from app.modules.purchases import services as S
 from app.modules.purchases.flow_schemas import (
     ChangeDecisionIn, ChequeStatusIn, FinanceReturnIn, FlowRequestIn, ItemStatusIn, ManagerDecisionIn, OptionIn, PaymentIn, QuoteIn, ReceiptIn,
     TransactionIn, VatIn, DeliveryDueIn, DeliveryIn, FollowupIn, ReminderConfigIn, ResponsibleIn,
-    SlaIn, StatusIn, SubmitItemsIn, SupplyPlaceIn,
+    SlaIn, StageQuantityIn, StatusIn, SubmitItemsIn, SupplyPlaceIn,
 )
 from app.core.request_schemas import ChangeRequestIn
 from app.utils.pagination import parse_pagination
@@ -143,7 +144,14 @@ def set_status(request_id: int):
 @require_authenticated
 def supply_place(request_id: int, item_id: int):
     body = SupplyPlaceIn.model_validate(_json())
-    return _ok(flow.set_supply_place(g.current_user, request_id, item_id, body.supply_place, request.remote_addr))
+    return _ok(flow.set_supply_place(g.current_user, request_id, item_id, body.supply_place, request.remote_addr, body.receipt_first))
+
+
+@bp.put("/requests/<int:request_id>/items/<int:item_id>/stage-quantity")
+@require_authenticated
+def stage_quantity(request_id: int, item_id: int):
+    body = StageQuantityIn.model_validate(_json())
+    return _ok(flow.set_stage_quantity(g.current_user, request_id, item_id, body.quantity, request.remote_addr))
 
 
 @bp.post("/requests/<int:request_id>/items/<int:item_id>/quotes")

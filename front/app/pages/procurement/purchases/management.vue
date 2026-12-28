@@ -1,7 +1,8 @@
 <template>
-  <PurchasesLegacyReport mode="management" />
+  <div />
 </template>
 
 <script setup lang="ts">
-definePageMeta({ title: 'گزارش مدیریتی خرید' })
+// merged into the «گزارش مدیریتی» sub-tab of «گزارشات خرید»
+definePageMeta({ middleware: () => navigateTo('/procurement/purchases?tab=report', { replace: true }) })
 </script>

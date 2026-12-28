@@ -18,7 +18,7 @@ import enum
 from datetime import date, datetime
 
 from sqlalchemy import (
-    JSON, Date, DateTime, Enum as SAEnum, ForeignKey, Index, Integer, Numeric, String, Text, UniqueConstraint,
+    JSON, Boolean, Date, DateTime, Enum as SAEnum, ForeignKey, Index, Integer, Numeric, String, Text, UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -94,6 +94,7 @@ class ItemStatus(str, enum.Enum):
     PENDING = "PENDING"                      # ثبت‌شده، هنوز وارد استعلام نشده
     INQUIRY = "INQUIRY"                      # در حال استعلام و تامین
     AWAITING_APPROVAL = "AWAITING_APPROVAL"  # منتظر تایید مدیر
+    AWAITING_RECEIPT = "AWAITING_RECEIPT"    # خرید محلی با ترتیب «رسید انبار ← مالی»
     IN_FINANCE = "IN_FINANCE"                # تایید شده و ارجاع‌شده به مالی (در انتظار پرداخت)
     PAID = "PAID"                            # پرداخت‌شده
     SHIPPING = "SHIPPING"                    # در حال حمل
@@ -320,6 +321,23 @@ class PurchaseItem(TimestampMixin, db.Model):
     delivered_quantity: Mapped[float | None] = mapped_column(Numeric(18, 3), nullable=True)  # partial deliveries add up
     last_followup_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     last_followup_note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
+    # خرید محلی: warehouse receipt first, finance afterwards (only meaningful when supply_place = LOCAL)
+    receipt_first: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
+
+    # -- staged purchase (خرید مرحله‌ای): the rows of one requested line share split_group_id; their quantities add
+    #    up to what was requested, so more than the request can never be bought --
+    split_group_id: Mapped[int | None] = mapped_column(BigIntUnsigned, nullable=True)   # id of the original row
+    stage_no: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    stage_open: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")      # unallocated remainder
+    stage_returned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")  # cancelled, qty went back
+
+    # -- delay tracking: the finance stage clock (kept after the item leaves finance) and the delivery deadline
+    #    frozen when the goods arrive, so later SLA changes do not rewrite history --
+    finance_entered_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    finance_left_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    finance_prior_seconds: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    delivery_deadline_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     request: Mapped[PurchaseRequest] = relationship("PurchaseRequest", back_populates="items")
     quotes: Mapped[list["PurchaseItemQuote"]] = relationship(
@@ -615,6 +633,27 @@ class PurchaseInquiryItem(db.Model):
     unit_price: Mapped[float] = mapped_column(Numeric(18, 2), nullable=False)
 
     inquiry: Mapped[PurchaseInquiry] = relationship("PurchaseInquiry", back_populates="lines")
+
+
+class PurchasePaymentDelay(db.Model):
+    """«علت تأخیر در پرداخت»: a payment made after the delivery deadline. Append-only history; item and
+    transaction are kept as plain ids so the record survives whatever happens to them."""
+    __tablename__ = "purchase_payment_delays"
+    __table_args__ = (Index("ix_purchase_payment_delays_request", "request_id", "item_id"),)
+
+    id: Mapped[int] = mapped_column(BigIntUnsigned, primary_key=True)
+    request_id: Mapped[int] = mapped_column(
+        BigIntUnsigned, ForeignKey("purchase_requests.id", ondelete="CASCADE"), nullable=False
+    )
+    item_id: Mapped[int] = mapped_column(BigIntUnsigned, nullable=False)
+    transaction_id: Mapped[int | None] = mapped_column(BigIntUnsigned, nullable=True)   # NULL = single (legacy) payment
+    deadline_date: Mapped[date] = mapped_column(Date, nullable=False)                   # as it was at recording time
+    paid_date: Mapped[date] = mapped_column(Date, nullable=False)
+    delay_days: Mapped[int] = mapped_column(Integer, nullable=False)
+    reason: Mapped[str] = mapped_column(String(800), nullable=False)
+    user_id: Mapped[int | None] = mapped_column(BigIntUnsigned, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    user_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
 
 
 class PurchaseEvent(db.Model):

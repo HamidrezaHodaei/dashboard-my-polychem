@@ -68,7 +68,7 @@ export const useAuthStore = defineStore('auth', {
 
     async logout() {
       // Push first (it needs the access token): this browser must stop receiving this user's notifications.
-      if (import.meta.client) await detachCurrentDevice(this.user?.id)
+      if (import.meta.client) await detachCurrentDevice(this.user?.id, { keepChoice: true })
       try {
         await apiFetch('/auth/logout', { method: 'POST' })
       }

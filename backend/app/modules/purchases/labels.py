@@ -31,7 +31,7 @@ FLOW_STATUS = {
 }
 ITEM_STATUS = {
     "PENDING": "در انتظار بررسی", "INQUIRY": "در حال استعلام و تامین", "AWAITING_APPROVAL": "منتظر تایید مدیر",
-    "IN_FINANCE": "در انتظار پرداخت (مالی)", "PAID": "پرداخت‌شده", "SHIPPING": "در حال حمل",
+    "AWAITING_RECEIPT": "تاییدشده – در انتظار رسید انبار", "IN_FINANCE": "در انتظار پرداخت (مالی)", "PAID": "پرداخت‌شده", "SHIPPING": "در حال حمل",
     "DELIVERED": "تحویل داده‌شده", "CANCELLED": "ابطال",
 }
 FLOW_PRIORITY = {"NORMAL": "عادی", "URGENT": "فوری", "EMERGENCY": "خیلی فوری"}

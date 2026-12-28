@@ -3,7 +3,7 @@ import { apiDownload, apiFetch, apiFetchPage } from '~/services/backendApi'
 import type { FlowMeta, FlowRequest, ReminderConfig, ReminderRow } from '~/utils/purchaseFlow'
 
 export interface FlowRow extends Omit<FlowRequest, 'items' | 'events'> {
-  items: { id: number, name: string, status: string, status_label: string, priority: string | null, priority_label: string | null, supply_place_label: string | null, receipt_missing: boolean, has_payment: boolean, quantity: number, unit: string, overdue: boolean }[]
+  items: { id: number, name: string, status: string, status_label: string, priority: string | null, priority_label: string | null, supply_place_label: string | null, receipt_missing: boolean, has_payment: boolean, quantity: number, unit: string, overdue: boolean, stage: { stage_no: number } | null }[]
 }
 export interface FlowKpi {
   overall: Record<string, number | null>
@@ -28,8 +28,10 @@ export const usePurchaseFlowStore = defineStore('purchaseFlow', () => {
   const update = (id: number, body: Record<string, unknown>) => apiFetch<FlowRequest>(`${B}/requests/${id}`, { method: 'PUT', body })
   const post = (id: number, path: string, body: Record<string, unknown> = {}) => apiFetch<FlowRequest>(`${B}/requests/${id}/${path}`, { method: 'POST', body })
   const setStatus = (id: number, status: string, note?: string) => post(id, 'status', { status, note: note || null })
-  const setSupplyPlace = (id: number, item: number, supply_place: string) =>
-    apiFetch<FlowRequest>(`${B}/requests/${id}/items/${item}/supply-place`, { method: 'PUT', body: { supply_place } })
+  const setSupplyPlace = (id: number, item: number, supply_place: string, receipt_first?: boolean) =>
+    apiFetch<FlowRequest>(`${B}/requests/${id}/items/${item}/supply-place`, { method: 'PUT', body: { supply_place, receipt_first: receipt_first ?? null } })
+  const setStageQuantity = (id: number, item: number, quantity: number) =>
+    apiFetch<FlowRequest>(`${B}/requests/${id}/items/${item}/stage-quantity`, { method: 'PUT', body: { quantity } })
   const saveQuote = (id: number, item: number, body: Record<string, unknown>, quoteId?: number) =>
     apiFetch<FlowRequest>(`${B}/requests/${id}/items/${item}/quotes${quoteId ? `/${quoteId}` : ''}`, { method: quoteId ? 'PUT' : 'POST', body })
   const deleteQuote = (id: number, item: number, quoteId: number) =>
@@ -39,7 +41,7 @@ export const usePurchaseFlowStore = defineStore('purchaseFlow', () => {
   const pay = (id: number, item: number, body: Record<string, unknown>) => post(id, `items/${item}/payment`, body)
   const transact = (id: number, item: number, body: Record<string, unknown>) => post(id, `items/${item}/transactions`, body)
   const chequeStatus = (id: number, item: number, tx: number, body: Record<string, unknown>) => post(id, `items/${item}/transactions/${tx}/cheque-status`, body)
-  const financeReturn = (id: number, item_ids?: number[]) => post(id, 'finance-return', item_ids ? { item_ids } : {})
+  const financeReturn = (id: number, delay_reason?: string) => post(id, 'finance-return', delay_reason ? { delay_reason } : {})
   const itemStatus = (id: number, item: number, body: Record<string, unknown>) => post(id, `items/${item}/status`, body)
   const receipt = (id: number, item: number, file_id: string) => post(id, `items/${item}/receipt`, { file_id })
   // «درخواست تغییر اطلاعات»: the expert asks, procurement approves (request is handed back for correction) or rejects
@@ -66,5 +68,5 @@ export const usePurchaseFlowStore = defineStore('purchaseFlow', () => {
   const saveVat = (rate: number) => apiFetch(`${B}/vat`, { method: 'PUT', body: { rate } })
   const saveSla = (rows: { priority: string, amount: number, unit: string }[]) => apiFetch(`${B}/sla`, { method: 'PUT', body: { rows } })
 
-  return { meta, loadMeta, list, fetchOne, create, update, remove, setStatus, setSupplyPlace, saveQuote, deleteQuote, submitToManager, decide, pay, transact, setDeliveryDue, setResponsible, followup, deliver, reminders, reminderConfig, saveReminderConfig, chequeStatus, financeReturn, itemStatus, receipt, requestChange, decideChange, kpi, exportKpi, options, saveOption, deleteOption, saveSla, saveVat }
+  return { meta, loadMeta, list, fetchOne, create, update, remove, setStatus, setSupplyPlace, setStageQuantity, saveQuote, deleteQuote, submitToManager, decide, pay, transact, setDeliveryDue, setResponsible, followup, deliver, reminders, reminderConfig, saveReminderConfig, chequeStatus, financeReturn, itemStatus, receipt, requestChange, decideChange, kpi, exportKpi, options, saveOption, deleteOption, saveSla, saveVat }
 })

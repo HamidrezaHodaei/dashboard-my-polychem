@@ -2,7 +2,7 @@
 import type { PFile } from '~/utils/purchase'
 
 export type FlowStatus = 'UNDER_REVIEW' | 'SOURCING' | 'REFERRED_FINANCE' | 'FOLLOW_UP' | 'PARTIAL_DELIVERY' | 'COMPLETED' | 'RETURNED' | 'VOID'
-export type FlowItemStatus = 'PENDING' | 'INQUIRY' | 'AWAITING_APPROVAL' | 'IN_FINANCE' | 'PAID' | 'SHIPPING' | 'DELIVERED' | 'CANCELLED'
+export type FlowItemStatus = 'PENDING' | 'INQUIRY' | 'AWAITING_APPROVAL' | 'AWAITING_RECEIPT' | 'IN_FINANCE' | 'PAID' | 'SHIPPING' | 'DELIVERED' | 'CANCELLED'
 export interface FlowOpt { value: string, label: string }
 
 export interface FlowMeta {
@@ -155,6 +155,15 @@ export interface FlowItem {
   supply_place: string | null
   supply_place_label: string | null
   quotes_count: number
+  /** خرید محلی: «رسید انبار ← امور مالی» */
+  receipt_first: boolean
+  /** خرید مرحله‌ای: null while the line is not split */
+  stage: { group_id: number, stage_no: number, is_remainder: boolean, requested_quantity: number, purchased_before: number, purchased_total: number, remaining_quantity: number } | null
+  stage_available: number
+  /** تأخیر مالی: time in the finance stage (computed by the backend) */
+  finance_delay: { entered_at: string, left_at: string | null, active: boolean, elapsed_hours: number, after_deadline_hours: number } | null
+  payment_delays: { id: number, reason: string, delay_days: number, paid_date_jalali: string, deadline_jalali: string, recorded_by_name: string | null, recorded_at: string }[]
+  return_needs_reason: boolean
   approved_at: string | null
   approved_by_name: string | null
   manager_note: string | null
@@ -165,7 +174,7 @@ export interface FlowItem {
   receipt: PFile | null
   receipt_missing: boolean
   timing: FlowTiming | null
-  can: Record<'set_supply_place' | 'edit_quotes' | 'submit_to_manager' | 'decide' | 'pay' | 'cheque_status' | 'follow_up' | 'partial_deliver' | 'ship' | 'deliver' | 'upload_receipt' | 'cancel', boolean>
+  can: Record<'set_supply_place' | 'set_flow_order' | 'set_stage' | 'edit_quotes' | 'submit_to_manager' | 'decide' | 'pay' | 'cheque_status' | 'follow_up' | 'partial_deliver' | 'ship' | 'deliver' | 'upload_receipt' | 'cancel', boolean>
   quotes?: FlowQuote[]
   selected_quote_id?: number | null
   selected_total?: number | null
@@ -222,6 +231,7 @@ export interface FlowRequest {
   submitted_at: string | null
   creator_name: string | null
   items_count: number
+  delays: { finance: { active: boolean, elapsed_hours: number, after_deadline_hours: number } | null, overall_hours: number }
   counts: Record<FlowItemStatus, number>
   awaiting_manager: number
   in_finance: number
@@ -241,7 +251,7 @@ export const REQUEST_TONE: Record<string, string> = {
 }
 export const ITEM_TONE: Record<string, string> = {
   PENDING: 'bg-slate-100 text-slate-700', INQUIRY: 'bg-blue-100 text-blue-800', AWAITING_APPROVAL: 'bg-yellow-100 text-yellow-800',
-  IN_FINANCE: 'bg-violet-100 text-violet-800', PAID: 'bg-emerald-100 text-emerald-800', SHIPPING: 'bg-sky-100 text-sky-800',
+  AWAITING_RECEIPT: 'bg-orange-100 text-orange-800', IN_FINANCE: 'bg-violet-100 text-violet-800', PAID: 'bg-emerald-100 text-emerald-800', SHIPPING: 'bg-sky-100 text-sky-800',
   DELIVERED: 'bg-green-200 text-green-900', CANCELLED: 'bg-red-100 text-red-700',
 }
 export const PRIORITY_TONE: Record<string, string> = { NORMAL: 'bg-slate-100 text-slate-700', URGENT: 'bg-amber-100 text-amber-800', EMERGENCY: 'bg-red-100 text-red-700' }

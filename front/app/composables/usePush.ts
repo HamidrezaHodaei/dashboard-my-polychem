@@ -79,9 +79,10 @@ export const usePush = () => {
     devices.value = data.items
   }
 
-  async function register(sub: PushSubscription) {
+  /** `renew` = the push service already declared this endpoint dead. */
+  async function register(sub: PushSubscription): Promise<{ renew?: boolean }> {
     const json = sub.toJSON()
-    await apiFetch('/push/subscriptions', {
+    return await apiFetch<{ renew?: boolean }>('/push/subscriptions', {
       method: 'POST',
       body: { endpoint: sub.endpoint, p256dh: json.keys?.p256dh, auth: json.keys?.auth },
     })
@@ -122,7 +123,10 @@ export const usePush = () => {
         sub = null
       }
       sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: wanted as BufferSource })
-      await register(sub)
+      if ((await register(sub))?.renew) {
+        await sub.unsubscribe()
+        await register(await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: wanted as BufferSource }))
+      }
       enabledHere.value = true
     }
     catch { /* try again on the next start */ }

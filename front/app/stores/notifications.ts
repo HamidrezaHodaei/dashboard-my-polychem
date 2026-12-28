@@ -101,12 +101,32 @@ export const useNotificationsStore = defineStore('notifications', () => {
     window.addEventListener('keydown', unlock, { once: true })
   }
 
+  /** The counter on the installed app's icon (Badging API: iOS 16.4+ home-screen apps and desktop PWAs). */
+  function syncBadge(count: number) {
+    if (!import.meta.client) return
+    const nav = navigator as Navigator & { setAppBadge?: (n: number) => Promise<void>, clearAppBadge?: () => Promise<void> }
+    if (!nav.setAppBadge) return
+    ;(count > 0 ? nav.setAppBadge(count) : nav.clearAppBadge!()).catch(() => {})
+  }
+
+  /** Remove the phone / desktop banners of notifications that were already opened inside the app. */
+  async function closeSystemNotifications(ids?: number[]) {
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration('/')
+      for (const n of (await reg?.getNotifications()) ?? []) {
+        if (!ids || ids.includes(n.data?.id)) n.close()
+      }
+    }
+    catch { /* not supported */ }
+  }
+
   async function fetchNow() {
     try {
-      const data = await apiFetch<{ items: AppNotification[], unread_count: number }>('/notifications', { query: { limit: 30 } })
+      const data = await apiFetch<{ items: AppNotification[], unread_count: number }>('/notifications', { query: { limit: 30, unread: 1 } })
       const fresh = primed ? data.items.filter(n => !n.is_read && n.id > lastSeenId) : []
       items.value = data.items
       unread.value = data.unread_count
+      syncBadge(data.unread_count)
       lastSeenId = Math.max(lastSeenId, ...data.items.map(n => n.id), 0)
       primed = true
       if (fresh.length) {
@@ -141,14 +161,19 @@ export const useNotificationsStore = defineStore('notifications', () => {
     unread.value = 0
     lastSeenId = 0
     primed = false
+    syncBadge(0)
   }
 
   async function markRead(ids: number[]) {
     if (!ids.length) return
     await apiFetch('/notifications/read', { method: 'POST', body: { ids } })
     const newlyRead = items.value.filter(n => ids.includes(n.id) && !n.is_read).length
-    items.value = items.value.map(n => (ids.includes(n.id) ? { ...n, is_read: true } : n))
+    // an opened notification leaves the list (the server keeps it under «بازشده‌ها», for this user only)
+    items.value = items.value.filter(n => !ids.includes(n.id))
     unread.value = Math.max(0, unread.value - newlyRead)
+    syncBadge(unread.value)
+    closeSystemNotifications(ids)
+    fetchNow() // the id may not have been in the list (opened from a push): take the server's count
   }
 
   /** One page of the full history for the "all notifications" screen (does not touch the bell list). */
@@ -168,8 +193,10 @@ export const useNotificationsStore = defineStore('notifications', () => {
   }
   async function markAllRead() {
     await apiFetch('/notifications/read', { method: 'POST', body: { all: true } })
-    items.value = items.value.map(n => ({ ...n, is_read: true }))
+    items.value = []
     unread.value = 0
+    syncBadge(0)
+    closeSystemNotifications()
   }
 
   return { items, unread, sound, desktop, loadPrefs, setSound, setDesktop, playSound, start, stop, reset, fetchNow, fetchPage, markRead, markAllRead }

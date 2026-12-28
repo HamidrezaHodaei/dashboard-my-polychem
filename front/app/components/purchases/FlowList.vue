@@ -30,11 +30,11 @@
     <div class="overflow-x-auto rounded-xl border">
       <table class="w-full min-w-[820px] text-sm">
         <thead class="bg-muted/50 text-xs text-muted-foreground">
-          <tr><th class="p-3 text-right">شماره</th><th class="p-3 text-right">واحد / درخواست‌کننده</th><th class="p-3 text-right">تاریخ ثبت / نیاز</th><th class="p-3 text-right">وضعیت درخواست</th><th class="p-3 text-right">وضعیت اقلام</th><th v-if="hasActions" class="col-actions p-3">عملیات</th></tr>
+          <tr><th class="p-3 text-right">شماره</th><th class="p-3 text-right">واحد / درخواست‌کننده</th><th class="p-3 text-right">تاریخ ثبت / نیاز</th><th class="p-3 text-right">وضعیت درخواست</th><th v-if="showDelays" class="p-3 text-right">تأخیرها</th><th class="p-3 text-right">وضعیت اقلام</th><th v-if="hasActions" class="col-actions p-3">عملیات</th></tr>
         </thead>
         <tbody>
-          <tr v-if="loading"><td colspan="6" class="p-6 text-center text-muted-foreground">در حال بارگذاری…</td></tr>
-          <tr v-else-if="!rows.length"><td colspan="6" class="p-6 text-center text-muted-foreground">درخواستی پیدا نشد.</td></tr>
+          <tr v-if="loading"><td :colspan="showDelays ? 7 : 6" class="p-6 text-center text-muted-foreground">در حال بارگذاری…</td></tr>
+          <tr v-else-if="!rows.length"><td :colspan="showDelays ? 7 : 6" class="p-6 text-center text-muted-foreground">درخواستی پیدا نشد.</td></tr>
           <tr v-for="r in rows" :key="r.id" class="cursor-pointer border-t align-top hover:bg-muted/40" @click="navigateTo(`${base}/${r.id}`)">
             <td class="p-3 font-semibold" dir="ltr"><NuxtLink :to="`${base}/${r.id}`" class="hover:underline" @click.stop>{{ r.request_no }}</NuxtLink></td>
             <td class="p-3">{{ r.requester_unit }}<div class="text-xs text-muted-foreground">{{ r.requester_name }}</div></td>
@@ -45,11 +45,28 @@
               <div v-if="r.missing_receipts" class="mt-1 text-xs text-orange-600">{{ r.missing_receipts }} قلم بدون رسید انبار</div>
               <div v-if="r.change_pending" class="mt-1 text-xs text-amber-700">درخواست تغییر اطلاعات در انتظار بررسی</div>
             </td>
+            <td v-if="showDelays" class="whitespace-nowrap p-3 text-xs">
+              <dl class="space-y-1.5">
+                <div>
+                  <dt class="text-muted-foreground">تأخیر مالی</dt>
+                  <dd v-if="r.delays.finance" :class="r.delays.finance.after_deadline_hours > 0 && 'font-semibold text-red-600'">
+                    {{ fmtHours(r.delays.finance.elapsed_hours) }} {{ r.delays.finance.active ? 'در مالی' : '(پایان‌یافته)' }}
+                    <div v-if="r.delays.finance.after_deadline_hours > 0">{{ fmtHours(r.delays.finance.after_deadline_hours) }} پس از موعد</div>
+                  </dd>
+                  <dd v-else class="text-muted-foreground">—</dd>
+                </div>
+                <div>
+                  <dt class="text-muted-foreground">تأخیر کلی</dt>
+                  <dd :class="r.delays.overall_hours > 0 ? 'font-semibold text-red-600' : 'text-emerald-700'">{{ r.delays.overall_hours > 0 ? fmtHours(r.delays.overall_hours) : 'ندارد' }}</dd>
+                </div>
+              </dl>
+            </td>
             <td class="p-3">
               <ul class="space-y-1">
                 <li v-for="i in r.items.slice(0, 3)" :key="i.id" class="flex items-center gap-2">
                   <PurchasesFlowBadge kind="item" :value="i.status" :label="i.status_label" />
                   <span class="truncate">{{ i.name }}</span>
+                  <span v-if="i.stage" class="shrink-0 rounded bg-muted px-1.5 text-[11px]">مرحلهٔ {{ i.stage.stage_no.toLocaleString('fa-IR') }}</span>
                   <span v-if="i.receipt_missing" class="rounded bg-orange-100 px-1.5 text-[11px] text-orange-800">بدون رسید</span>
                   <span v-if="i.overdue" class="rounded bg-red-100 px-1.5 text-[11px] text-red-700">تاخیر</span>
                 </li>
@@ -81,9 +98,11 @@
 
 <script setup lang="ts">
 import type { FlowRow } from '~/stores/purchaseFlow'
+import { fmtHours } from '~/utils/purchaseFlow'
 
 const props = defineProps<{ base: string, queue?: string, syncQuery?: boolean }>()
 const store = usePurchaseFlowStore()
+const showDelays = computed(() => props.base.startsWith('/procurement'))
 const rows = ref<FlowRow[]>([])
 const total = ref(0)
 const page = ref(1)

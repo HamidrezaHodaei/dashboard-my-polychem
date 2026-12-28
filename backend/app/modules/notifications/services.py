@@ -181,13 +181,23 @@ def list_for(user_id: int, *, limit: int = 30, only_unread: bool = False, before
     next_before_id = rows[-1].id if rows else None  # cursor over the raw page, before access filtering
     allowed = _accessible_task_ids(user_id, {n.task_id for n in rows if n.task_id})
     items = [n for n in rows if n.task_id is None or n.task_id in allowed]
-    unread = db.session.query(db.func.count(Notification.id)).filter(
-        Notification.user_id == user_id, Notification.read_at.is_(None)
-    ).scalar()
+    unread = unread_count(user_id)
     return {
         "items": [_dump(n) for n in items], "unread_count": int(unread or 0),
         "has_more": has_more, "next_before_id": next_before_id,
     }
+
+
+def unread_count(user_id: int) -> int:
+    """Unread notifications the user can actually SEE: one about a task that left their unit is not listed, so it
+    must not stay in the badge forever either."""
+    mine = db.session.query(Notification).filter(Notification.user_id == user_id, Notification.read_at.is_(None))
+    total = mine.count()
+    with_task = [r[0] for r in mine.with_entities(Notification.task_id).filter(Notification.task_id.isnot(None)).all()]
+    if with_task:
+        allowed = _accessible_task_ids(user_id, set(with_task))
+        total -= sum(1 for t in with_task if t not in allowed)
+    return int(total)
 
 
 def mark_read(user_id: int, *, ids: list[int] | None = None, all_: bool = False) -> int:

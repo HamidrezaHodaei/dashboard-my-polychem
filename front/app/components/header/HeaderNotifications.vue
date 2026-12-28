@@ -106,7 +106,7 @@
           v-if="!latest.length"
           class="px-4 py-6 text-center text-sm text-muted-foreground"
         >
-          اعلانی وجود ندارد.
+          اعلان جدیدی ندارید.
         </li>
       </ul>
 

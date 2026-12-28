@@ -68,9 +68,9 @@
   <td rowspan="3" class="bt2 bs2 bb2 be2 vm"><div class="p f18 tc"><span class="b">قیمت</span></div><div class="p f18 tc"><span class="b">(واحد)</span></div></td>
   <td rowspan="3" class="bt2 bs2 bb2 be2 vm"><div class="p f18 tc"><span class="b">سال</span></div></td>
   <td rowspan="3" class="bt2 bs2 bb2 be3 vm"><div class="p f18 tc"><span class="b">فروشنده</span></div></td>
-  <td colspan="3" rowspan="2" class="bt2 bs3 bb2 be2"><div class="p f18"><span class="b">1) نام شرکت : </span> <span class="v">{{ sh.companies[0] || '' }}</span></div></td>
-  <td colspan="3" rowspan="2" class="bt2 bs2 bb2 be2"><div class="p f16"><span class="b">2)</span><span class="f18 b"> نام شرکت : </span> <span class="v">{{ sh.companies[1] || '' }}</span></div></td>
-  <td colspan="3" rowspan="2" class="bt2 bs2 bb2 be3"><div class="p f16"><span class="b">3) نام شرکت : </span> <span class="v">{{ sh.companies[2] || '' }}</span></div></td></tr>
+  <td colspan="3" rowspan="2" class="bt2 bs3 bb2 be2"><div class="p f18"><span class="b">1) نام شرکت : </span> <span class="v">{{ sh.ranked ? 'پیشنهاد ۱' : (sh.companies[0] || '') }}</span></div></td>
+  <td colspan="3" rowspan="2" class="bt2 bs2 bb2 be2"><div class="p f16"><span class="b">2)</span><span class="f18 b"> نام شرکت : </span> <span class="v">{{ sh.ranked ? 'پیشنهاد ۲' : (sh.companies[1] || '') }}</span></div></td>
+  <td colspan="3" rowspan="2" class="bt2 bs2 bb2 be3"><div class="p f16"><span class="b">3) نام شرکت : </span> <span class="v">{{ sh.ranked ? 'پیشنهاد ۳' : (sh.companies[2] || '') }}</span></div></td></tr>
 <tr style="height:19.0px">
   <td rowspan="2" class="bt1 bs3 bb2 be2 vm"><div class="p f18 tc"><span class="b">شرح کالا</span></div></td></tr>
 <tr style="height:27.67px">
@@ -83,7 +83,7 @@
   <td class="bt2 bs2 bb3 be2 vm"><div class="p f16 tc"><span class="b">تعداد/</span></div><div class="p f16 tc"><span class="b">مقدار</span></div></td>
   <td class="bt2 bs2 bb3 be1 vm"><div class="p f18 tc"><span class="b">قیمت واحد</span></div></td>
   <td class="bt2 bs1 bb3 be3 vm"><div class="p f18 tc"><span class="b">قیمت کل اقلام</span></div></td></tr>
-<tr v-for="(it, r) in slots(sh.rows)" :key="r" :class="r >= 3 ? 'rb' : ''" style="height:29.0px">
+<tr v-for="(it, r) in slots(sh.rows)" :key="r" :class="isRuled(sh, r) ? 'rb' : ''" :style="{ height: sh.rows.length > 5 ? '24px' : '29px' }">
   <td class="btd bs3 bbd bed vm dl"><div class="p f22 d">{{ it?.name }}</div></td>
   <td class="btd bsd bbd be3 vm dq"><div class="p f18 tc d">{{ it ? toPersianDigits(it.quantity) : '' }}<span v-if="it?.unit" class="u">{{ it.unit }}</span></div></td>
   <td colspan="2" class="btd bs3 bbd bed vm"><div class="p f18 tc d"></div></td>
@@ -91,15 +91,18 @@
   <td class="btd bsd bbd bed vm"><div class="p f18 tc d"></div></td>
   <td class="btd bsd bbd bed vm"><div class="p f18 tc d"></div></td>
   <td class="btd bsd bbd be3 vm"><div class="p f18 tc d"></div></td>
-  <td class="btd bs3 bbd bed vm"><div class="p tc d dn">{{ it && offerOf(it, sh, 0) ? toPersianDigits(it.quantity) : '' }}</div></td>
+  <td class="btd bs3 bbd bed vm"><div class="p tc d dn">{{ slotLabel(it, sh, 0) }}</div></td>
   <td class="btd bsd bbd bed vm"><div class="p tc d dn">{{ money(offerOf(it, sh, 0)?.unit_price) }}</div></td>
   <td class="btd bsd bbd be3 vm"><div class="p tc d dn">{{ money(offerOf(it, sh, 0)?.total_price) }}</div></td>
-  <td class="btd bs3 bbd bed vm"><div class="p tc d dn">{{ it && offerOf(it, sh, 1) ? toPersianDigits(it.quantity) : '' }}</div></td>
+  <td class="btd bs3 bbd bed vm"><div class="p tc d dn">{{ slotLabel(it, sh, 1) }}</div></td>
   <td class="btd bsd bbd bed vm"><div class="p tc d dn">{{ money(offerOf(it, sh, 1)?.unit_price) }}</div></td>
   <td class="btd bsd bbd be3 vm"><div class="p tc d dn">{{ money(offerOf(it, sh, 1)?.total_price) }}</div></td>
-  <td class="btd bs3 bbd bed vm"><div class="p tc d dn">{{ it && offerOf(it, sh, 2) ? toPersianDigits(it.quantity) : '' }}</div></td>
+  <td class="btd bs3 bbd bed vm"><div class="p tc d dn">{{ slotLabel(it, sh, 2) }}</div></td>
   <td class="btd bsd bbd bed vm"><div class="p tc d dn">{{ money(offerOf(it, sh, 2)?.unit_price) }}</div></td>
   <td class="btd bsd bbd be3 vm"><div class="p tc d dn">{{ money(offerOf(it, sh, 2)?.total_price) }}</div></td></tr>
+<tr v-if="sh.last && grand" class="inq-grand" style="height:26px">
+  <td colspan="8" class="bt3 bs3 bb3 be3 shade vm"><div class="p f20 tc"><span class="b">جمع کل نهایی همهٔ اقلام ({{ toPersianDigits(d.items.length) }} قلم) — {{ grand.basis }}</span></div></td>
+  <td colspan="9" class="bt3 bs3 bb3 be3 shade vm"><div class="p f22 tc"><span class="b">{{ money(grand.total) }} ریال</span><span v-if="grand.vat" class="f16"> (شامل {{ money(grand.vat) }} ریال ارزش افزوده)</span></div></td></tr>
 <tr style="height:24.0px">
   <td colspan="3" class="btd bs3 bb3 be3 shade vm"><div class="p f18 tc"><span class="b">مشخصات تامین کننده برنده</span></div></td>
   <td colspan="5" class="btd bs3 bb3 be3 shade vm"><div class="p f18"><span class="b">جمع کل پروفرم/ پیش فاکتور</span><span class="f11 b">(بدون مالیات بر ارزش افزوده)</span></div></td>
@@ -114,9 +117,9 @@
   <td colspan="3" class="bt2 bs3 bbd be2"><div class="p f20"></div></td></tr>
 <tr style="height:20.07px">
   <td colspan="5" class="bt3 bs3 bb3 be3 vm"><div class="p f18"><span class="b">مالیات بر ارزش افزوده:</span></div></td>
-  <td colspan="3" class="btd bs3 bbd be2"><div class="p f20 tc">{{ money(sheetSum(sh, 0)?.vat) }}</div></td>
-  <td colspan="3" class="btd bs2 bbd be2"><div class="p f20">{{ money(sheetSum(sh, 1)?.vat) }}</div></td>
-  <td colspan="3" class="btd bs3 bbd be2"><div class="p f20">{{ money(sheetSum(sh, 2)?.vat) }}</div></td></tr>
+  <td colspan="3" class="btd bs3 bbd be2"><div class="p f20 tc d">{{ money(sheetSum(sh, 0)?.vat) }}</div></td>
+  <td colspan="3" class="btd bs2 bbd be2"><div class="p f20 tc d">{{ money(sheetSum(sh, 1)?.vat) }}</div></td>
+  <td colspan="3" class="btd bs3 bbd be2"><div class="p f20 tc d">{{ money(sheetSum(sh, 2)?.vat) }}</div></td></tr>
 <tr style="height:20.07px">
   <td colspan="5" class="bt3 bs3 bb2 be3 vm"><div class="p f18"><span class="b">سایر هزینهها</span><span class=""> </span><span class="f14">(صدورگواهینامه ها/ شرایط بسته بندی و ...) :</span></div></td>
   <td colspan="3" class="btd bs3 bb2 be2"><div class="p f20"></div></td>
@@ -125,9 +128,9 @@
 <tr style="height:29.0px">
   <td colspan="3" rowspan="3" class="bt2 bs3 bb2 be3"><div class="p f18"><span class="b">شماره و تاریخ پروفرم/ پیش فاکتور:</span></div><div class="p f18"></div></td>
   <td colspan="5" class="bt2 bs3 bb3 be3 shade vm"><div class="p f18"><span class="b">جمع کل پروفرم/ پیش فاکتور </span><span class="f12 b">(با مالیات بر ارزش افزوده)</span><span class="b">:</span></div></td>
-  <td colspan="3" class="bt2 bs3 bb2 be2"><div class="p f20 tc">{{ money(sheetSum(sh, 0)?.gross) }}</div></td>
-  <td colspan="3" class="bt2 bs2 bb2 be2"><div class="p f20 tc">{{ money(sheetSum(sh, 1)?.gross) }}</div></td>
-  <td colspan="3" class="bt2 bs2 bb2 be3"><div class="p f20 tc">{{ money(sheetSum(sh, 2)?.gross) }}</div></td></tr>
+  <td colspan="3" class="bt2 bs3 bb2 be2"><div class="p f20 tc d">{{ money(sheetSum(sh, 0)?.gross) }}</div></td>
+  <td colspan="3" class="bt2 bs2 bb2 be2"><div class="p f20 tc d">{{ money(sheetSum(sh, 1)?.gross) }}</div></td>
+  <td colspan="3" class="bt2 bs2 bb2 be3"><div class="p f20 tc d">{{ money(sheetSum(sh, 2)?.gross) }}</div></td></tr>
 <tr style="height:20.07px">
   <td colspan="5" class="bt3 bs3 bb3 be3 vm"><div class="p f18"><span class="b">نرخ/ تاریخ تبدیل ارز:</span></div></td>
   <td colspan="3" class="bt2 bs3 bbd be2"><div class="p f20"></div></td>
@@ -165,7 +168,7 @@
               <table class="inq t-notes" style="width:1061.67px"><colgroup><col style="width:1061.67px"></colgroup>
 <tbody>
 <tr style="height:34.73px">
-  <td class="bt2 bs2 bb2 be2"><div class="p f20"><span class="b">توضیحات: </span> <span class="v pre">{{ notesText(sh, pi) }}</span></div></td></tr>
+  <td class="bt2 bs2 bb2 be2"><div class="p f20"><span class="b">توضیحات: </span> <span class="v pre">{{ notesText(sh) }}</span></div></td></tr>
 </tbody></table>
               <div class="inq-sp" style="height:3px"></div>
               <table class="inq t-sign" style="width:1061.67px"><colgroup><col style="width:154.87px"><col style="width:154.93px"><col style="width:154.87px"><col style="width:154.93px"><col style="width:239.4px"><col style="width:202.67px"></colgroup>
@@ -213,7 +216,8 @@ interface Report {
 }
 
 const props = defineProps<{ requestId: number, refreshKey?: string }>()
-const PER_PAGE = 5 // the printed form has exactly five item rows
+const MIN_ROWS = 5   // the paper form shows five item rows, even when empty
+const MAX_ROWS = 18  // up to here every item stays on ONE sheet (the print is scaled to the page)
 const PAGE_W = 1123 // A4 landscape in css px (297 mm)
 const rep = ref<Report | null>(null)
 const open = ref(true)
@@ -230,49 +234,71 @@ const d = computed(() => rep.value?.data)
 const winners = computed(() => (d.value?.items ?? []).filter(i => i.winner))
 const money = (n?: number | null) => (n == null ? '' : toPersianDigits(n.toLocaleString('en-US')))
 
-// The paper form has 5 item rows and 3 company columns. Every sheet is complete on its own: its companies are the
-// ones that quoted ITS items (most items first); more than three of them continue on another sheet of the same rows.
-interface Sheet { rows: ReportItem[], companies: (string | undefined)[] }
+// One sheet carries every item (up to MAX_ROWS). With at most three suppliers they are the three company columns of
+// the paper form; with more, the columns become the ranked offers of each item and the cell names the supplier, so
+// the sheet still does not split.
+interface Sheet { rows: ReportItem[], companies: (string | undefined)[], ranked: boolean, last: boolean }
 const pages = computed<Sheet[]>(() => {
   const items = d.value?.items ?? []
-  const out: Sheet[] = []
-  for (let i = 0; i < items.length; i += PER_PAGE) {
-    const rows = items.slice(i, i + PER_PAGE)
-    const seen = new Map<string, number>()
-    for (const it of rows) for (const o of it.offers) seen.set(o.supplier, (seen.get(o.supplier) ?? 0) + 1)
-    const names = [...seen.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0])
-    for (let k = 0; k === 0 || k < names.length; k += 3) out.push({ rows, companies: [names[k], names[k + 1], names[k + 2]] })
-  }
-  return out.length ? out : [{ rows: [], companies: [] }]
+  const seen = new Map<string, number>()
+  for (const it of items) for (const o of it.offers) seen.set(o.supplier, (seen.get(o.supplier) ?? 0) + 1)
+  const names = [...seen.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0])
+  const ranked = names.length > 3
+  const companies = ranked ? [] : [names[0], names[1], names[2]]
+  const count = Math.max(1, Math.ceil(items.length / MAX_ROWS))
+  return Array.from({ length: count }, (_, i) => ({ rows: items.slice(i * MAX_ROWS, (i + 1) * MAX_ROWS), companies, ranked, last: i === count - 1 }))
 })
 
-const slots = (rows: ReportItem[]) => Array.from({ length: PER_PAGE }, (_, i) => rows[i] ?? null)
+const slots = (rows: ReportItem[]) => Array.from({ length: Math.max(MIN_ROWS, rows.length) }, (_, i) => rows[i] ?? null)
+const isRuled = (sh: Sheet, r: number) => (sh.rows.length > 5 ? r === sh.rows.length - 1 : r >= 3)
 const offerOf = (it: ReportItem | null, sh: Sheet, k: number) => {
+  if (sh.ranked) return it?.offers[k]
   const s = sh.companies[k]
   return it && s ? it.offers.find(o => o.supplier === s) : undefined
 }
-const winnersOf = (sh: Sheet, k: number) => sh.rows.filter(i => i.winner && i.winner.supplier === sh.companies[k])
-const sheetWinners = (sh: Sheet) => sh.rows.filter(i => i.winner && sh.companies.includes(i.winner.supplier))
-const winnerNames = (sh: Sheet) => [...new Set(sheetWinners(sh).map(i => i.winner!.supplier))].join('، ')
+function slotLabel(it: ReportItem | null, sh: Sheet, k: number) {
+  const o = offerOf(it, sh, k)
+  if (!it || !o) return ''
+  return sh.ranked ? `${o.supplier}${o.selected ? ' ✓' : ''}` : toPersianDigits(it.quantity)
+}
 const gross = (x: { total_price: number, vat_amount?: number }) => x.total_price + (x.vat_amount ?? 0)
+// totals are of the WHOLE request and appear once, on the last sheet
+const winnersOf = (sh: Sheet, k: number) => (sh.ranked || !sh.last ? [] : winners.value.filter(i => i.winner!.supplier === sh.companies[k]))
+const winnerNames = (sh: Sheet) => (sh.last ? [...new Set(winners.value.map(i => i.winner!.supplier))].join('، ') : '')
 function sheetSum(sh: Sheet, k: number) {
-  const offers = sh.rows.map(it => offerOf(it, sh, k)).filter((o): o is Offer => !!o)
+  if (sh.ranked || !sh.last) return null
+  const offers = (d.value?.items ?? []).map(it => offerOf(it, sh, k)).filter((o): o is Offer => !!o)
   if (!offers.length) return null
   const net = offers.reduce((n, o) => n + o.total_price, 0)
   const vat = offers.reduce((n, o) => n + (o.vat_amount ?? 0), 0)
   return { net, vat, gross: net + vat }
 }
-const winnersTotal = (sh: Sheet) => (sheetWinners(sh).length ? sheetWinners(sh).reduce((n, i) => n + gross(i.winner!), 0) : null)
-const payTerms = (sh: Sheet, k: number) => [...new Set(winnersOf(sh, k).map(i => [i.winner!.pay_model, i.winner!.pay_stages.join(' + ') || i.winner!.payment_terms].filter(Boolean).join(': ')).filter(Boolean))].join('؛ ')
+const winnersTotal = (sh: Sheet) => (sh.last && winners.value.length ? winners.value.reduce((n, i) => n + gross(i.winner!), 0) : null)
+// the manager's choice where there is one, otherwise the cheapest offer of that item
+const grand = computed(() => {
+  const items = d.value?.items ?? []
+  if (!items.length) return null
+  const chosen = items.map(it => it.winner ?? [...it.offers].sort((a, b) => gross(a) - gross(b))[0]!)
+  const decided = items.filter(it => it.winner).length
+  return {
+    total: chosen.reduce((n, x) => n + gross(x), 0),
+    vat: chosen.reduce((n, x) => n + (x.vat_amount ?? 0), 0),
+    basis: decided === items.length ? 'بر اساس پیشنهادهای منتخب' : decided ? 'منتخب مدیر و برای بقیه کمترین قیمت' : 'بر اساس کمترین قیمت پیشنهادی',
+  }
+})
+const terms = (i: ReportItem) => [i.winner!.pay_model, i.winner!.pay_stages.join(' + ') || i.winner!.payment_terms].filter(Boolean).join(': ')
+const payTerms = (sh: Sheet, k: number) => [...new Set(winnersOf(sh, k).map(terms).filter(Boolean))].join('؛ ')
 function deliveryOf(sh: Sheet, k: number) {
   const days = winnersOf(sh, k).map(i => i.winner!.delivery_days).filter((x): x is number => x != null)
   return days.length ? `${toPersianDigits(Math.max(...days))} روز` : ''
 }
-function notesText(sh: Sheet, index: number) {
-  const lines = sheetWinners(sh).map((i) => { const n = i.winner!.manager_note || i.winner!.note; return n ? `${i.name}: ${n}` : '' }).filter(Boolean)
-  // grand total of the whole request, once, on the last sheet
-  if (pages.value.length > 1 && index === pages.value.length - 1 && winners.value.length)
-    lines.push(`جمع کل منتخب همهٔ برگه‌ها (با ارزش افزوده): ${money(winners.value.reduce((n, i) => n + gross(i.winner!), 0))} ریال`)
+function notesText(sh: Sheet) {
+  if (!sh.last) return ''
+  const lines = winners.value.map((i) => { const n = i.winner!.manager_note || i.winner!.note; return n ? `${i.name}: ${n}` : '' }).filter(Boolean)
+  // ranked columns have no per-company footer: keep payment and delivery terms here
+  if (sh.ranked) {
+    lines.push(...new Set(winners.value.map(i => [i.winner!.supplier, terms(i), i.winner!.delivery_days != null ? `تحویل ${toPersianDigits(i.winner!.delivery_days)} روز` : ''].filter(Boolean).join(' — '))))
+  }
   return lines.join('\n')
 }
 
@@ -286,7 +312,14 @@ function fit(force = false) {
   const w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
   scale.value = clampScale(Math.min(1, Math.floor((w / PAGE_W) * 1000) / 1000))
 }
-function measure() { if (inner.value) innerH.value = inner.value.offsetHeight || 794 }
+function measure() {
+  if (!inner.value) return
+  innerH.value = inner.value.offsetHeight || 794
+  // how much each sheet must shrink to fit one A4 landscape page when printed
+  inner.value.querySelectorAll<HTMLElement>('.inq-page').forEach((p) => {
+    if (p.offsetHeight) p.style.setProperty('--inq-fit', String(Math.floor(Math.min(1, 772 / p.offsetHeight) * 1000) / 1000))
+  })
+}
 
 async function load(version?: number) {
   err.value = ''
@@ -318,7 +351,31 @@ onMounted(() => {
 })
 onBeforeUnmount(() => ro?.disconnect())
 
-function print() { window.print() }
+// Printing uses a copy of the sheets placed directly under <body>: the rest of the page is removed from the print
+// layout (hiding it with `visibility` kept its height and produced extra pages).
+function cleanupPrint() {
+  document.querySelector('.inq-portal')?.remove()
+  document.body.classList.remove('inq-printing')
+}
+function preparePrint() {
+  cleanupPrint()
+  if (!inner.value) return
+  measure()
+  const portal = document.createElement('div')
+  portal.className = 'inq-portal'
+  portal.dir = 'rtl'
+  inner.value.querySelectorAll('.inq-page').forEach((sheet) => {
+    const paper = document.createElement('div')
+    paper.className = 'inq-paper'
+    paper.appendChild(sheet.cloneNode(true))
+    portal.appendChild(paper)
+  })
+  document.body.appendChild(portal)
+  document.body.classList.add('inq-printing')
+}
+onMounted(() => { window.addEventListener('beforeprint', preparePrint); window.addEventListener('afterprint', cleanupPrint) })
+onBeforeUnmount(() => { window.removeEventListener('beforeprint', preparePrint); window.removeEventListener('afterprint', cleanupPrint); cleanupPrint() })
+function print() { preparePrint(); window.print() }
 async function word() {
   busy.value = true
   try { await apiDownload(`/purchases/flow/requests/${props.requestId}/inquiry-report.docx`, { version: rep.value ? String(rep.value.version) : undefined }, `inquiry-${d.value?.request_no}.docx`) }
@@ -384,13 +441,14 @@ async function word() {
 .inq-sheet{min-height:794px;height:auto}
 .inq-sheet .inq-sp{display:block}
 .inq-print{position:relative}
+.inq-portal{display:none}
 @media print{
   @page{size:A4 landscape;margin:0}
-  body *{visibility:hidden !important}
-  .inq-print,.inq-print *{visibility:visible !important}
-  .inq-print{position:absolute;inset-inline-start:0;top:0;width:1123px !important;height:auto !important}
-  .inq-scale{transform:none !important;width:1123px !important}
-  .inq-page{width:1123px !important;height:793px !important;min-height:0 !important;margin:0 !important;box-shadow:none !important;overflow:hidden;break-after:page}
-  .inq-page:last-child{break-after:auto}
+  body.inq-printing{margin:0 !important;padding:0 !important;min-height:0 !important;background:#fff !important}
+  body.inq-printing > *:not(.inq-portal){display:none !important}
+  body.inq-printing .inq-portal{display:block}
+  .inq-paper{height:208mm;overflow:hidden;break-after:page}
+  .inq-paper:last-child{break-after:auto}
+  .inq-portal .inq-page{zoom:var(--inq-fit,1);margin:0 auto !important;box-shadow:none !important}
 }
 </style>

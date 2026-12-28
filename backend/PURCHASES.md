@@ -64,3 +64,19 @@ Request status: UNDER_REVIEW (automatic on registration) ⇄ SOURCING / RETURNED
 Rules: quotes only while the item is INQUIRY (locked after sending to the manager); sending needs ≥1 quote + supply place; choosing a non-cheapest quote needs a reason; cash payment = date + payment id + receipt file; cheque = image, number, amount, issue/due date (due ≥ issue); finance «ارجاع به تدارکات» sets paid items to PAID; DELIVERED needs PAID/SHIPPING and does not close the request; receipt is written once.
 KPI: base = request registration moment (`submitted_at`), deadline = base + allowed time of the ITEM's priority (defaults 14 / 7 / 2 days until the admin sets them). `GET /flow/kpi` (read|procure|manager) and `/flow/kpi/export` (export). Attainment % = delivered on time ÷ (delivered + open-and-overdue).
 Tests: `tests/modules/purchases/test_purchase_flow.py` (written, NOT executed — no SQLAlchemy here).
+
+## ترتیب «رسید انبار ← امور مالی» (فقط خرید محلی)
+`PUT .../items/<item>/supply-place {supply_place: "LOCAL", receipt_first: true}`
+تایید مدیر → `AWAITING_RECEIPT` → تحویل + رسید انبار → `IN_FINANCE` → پرداخت و ارجاع مالی → `DELIVERED`.
+تا وقتی پرداخت یا تحویلی ثبت نشده، ترتیب قابل تغییر است (حتی برای قلمی که اکنون در انتظار مالی است).
+
+## خرید مرحله‌ای
+`PUT .../items/<item>/stage-quantity {quantity}` (تدارکات، پیش از ارسال برای مدیر).
+قلم به چند ردیف با `split_group_id` مشترک تقسیم می‌شود و هر ردیف مستقل همین فرآیند را طی می‌کند؛
+جمع ردیف‌ها همیشه برابر مقدار درخواست است. لغو یک مرحله مقدار آن را به باقی‌مانده برمی‌گرداند.
+
+## تأخیرها
+- تأخیر مالی: زمان حضور قلم در `IN_FINANCE` (`finance_entered_at` / `finance_left_at`) و بخشی از آن که پس از موعد تحویل است.
+- تأخیر کلی: تحویل (یا اکنون) منهای موعد تحویل (SLA)؛ موعد هنگام تحویل ثابت می‌شود.
+- اگر تاریخ واقعی پرداخت (نقدی: تاریخ پرداخت، چک: تاریخ صدور) بعد از روز موعد باشد، `delay_reason` اجباری است
+  و در `purchase_payment_delays` و تاریخچهٔ درخواست ثبت می‌شود.

@@ -54,6 +54,11 @@ class ChangeDecisionIn(_Body):
 
 class SupplyPlaceIn(_Body):
     supply_place: Literal["LOCAL", "NON_LOCAL"]
+    receipt_first: bool | None = None          # LOCAL only: «رسید انبار ← امور مالی»; None = keep
+
+
+class StageQuantityIn(_Body):
+    quantity: Decimal = Field(gt=0, max_digits=18, decimal_places=3)   # حجم خرید در این مرحله
 
 
 class StageIn(_Body):
@@ -92,6 +97,7 @@ class ManagerDecisionIn(_Body):
 
 
 class PaymentIn(_Body):
+    delay_reason: str | None = Field(default=None, max_length=800)   # required when paid after the delivery deadline
     method: Literal["CASH", "CHEQUE"] | None = None
     amount: Decimal | None = Field(default=None, ge=0, max_digits=18, decimal_places=0)
     # cash
@@ -110,6 +116,7 @@ class PaymentIn(_Body):
 
 
 class TransactionIn(_Body):
+    delay_reason: str | None = Field(default=None, max_length=800)   # required when paid after the delivery deadline
     stage_id: int | None = None                # required when the quotation has a saved payment plan
     method: Literal["CASH", "CHEQUE"] | None = None
     amount: Decimal | None = Field(default=None, gt=0, max_digits=18, decimal_places=0)
@@ -159,6 +166,7 @@ class ReminderConfigIn(_Body):
 
 
 class FinanceReturnIn(_Body):
+    delay_reason: str | None = Field(default=None, max_length=800)   # for late payments that have no reason yet
     item_ids: list[int] | None = Field(default=None, max_length=200)
 
 

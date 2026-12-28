@@ -1,7 +1,7 @@
 <template>
-  <PurchasesLegacyReport mode="legacy" />
+  <div />
 </template>
 
 <script setup lang="ts">
-definePageMeta({ title: 'سوابق قبلی و خریدهای مستقیم' })
+definePageMeta({ middleware: () => navigateTo('/procurement/purchases?tab=history', { replace: true }) })
 </script>

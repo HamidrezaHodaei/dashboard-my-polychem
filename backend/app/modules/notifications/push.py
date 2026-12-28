@@ -29,6 +29,7 @@ import json
 import logging
 import re
 import threading
+import time as clock
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta, timezone
 from urllib.parse import urlparse
@@ -242,6 +243,7 @@ def upsert_subscription(user_id: int, *, endpoint: str, p256dh: str, auth: str,
         db.session.add(sub)
     # An existing endpoint is re-bound to whoever is signed in now (shared computer): the previous user stops
     # receiving on it immediately. Unsent deliveries of the previous user are dropped by the user check at send.
+    renew = sub.disabled_reason == "gone"
     sub.user_id = user_id
     sub.p256dh, sub.auth = p256dh, auth
     sub.user_agent = (user_agent or "")[:300] or None
@@ -260,6 +262,7 @@ def upsert_subscription(user_id: int, *, endpoint: str, p256dh: str, auth: str,
     for extra in active[MAX_DEVICES_PER_USER:]:
         extra.disabled_at, extra.disabled_reason = now, "device_limit"
     db.session.commit()
+    sub.renew = renew   # not stored: tells the browser to drop this endpoint and subscribe again
     return sub
 
 
@@ -364,9 +367,13 @@ def _disable(sub: PushSubscription, reason: str, now: datetime) -> None:
     sub.disabled_at, sub.disabled_reason = now, reason
 
 
-def _record_failure(sub: PushSubscription, error: str | None, now: datetime) -> None:
-    sub.failure_count = (sub.failure_count or 0) + 1
+def _record_failure(sub: PushSubscription, error: str | None, now: datetime, *, permanent: bool = True) -> None:
+    """`permanent=False` (timeout, DNS, 429, 5xx, missing library) is only noted: an outage of the server or the
+    push service must never switch off healthy phones."""
     sub.last_error_at, sub.last_error = now, (error or "")[:300] or None
+    if not permanent:
+        return
+    sub.failure_count = (sub.failure_count or 0) + 1
     if sub.failure_count >= 10:
         _disable(sub, "too_many_failures", now)
 
@@ -436,7 +443,8 @@ def deliver(delivery_id: int) -> str | None:
         Notification.user_id == n.user_id, Notification.read_at.is_(None)
     ).scalar() or 0
     payload = build_payload(n, settings, int(unread))
-    urgency = "high" if n.type in catalog.HIGH_URGENCY else "normal"
+    # every push shows a visible message; "normal" urgency is held back by sleeping (battery saver) phones
+    urgency = "high"
     status, error = send_func(sub, payload, urgency=urgency, topic=f"n{n.id}")
 
     now = _utcnow()
@@ -455,7 +463,7 @@ def deliver(delivery_id: int) -> str | None:
         d.status, d.last_error, d.next_attempt_at = "FAILED", (error or f"HTTP {status}")[:300], None
         _record_failure(sub, error, now)
     else:  # 429, 5xx, timeouts, DNS ... : transient
-        _record_failure(sub, error or (f"HTTP {status}" if status else "network"), now)
+        _record_failure(sub, error or (f"HTTP {status}" if status else "network"), now, permanent=False)
         d.last_error = (error or (f"HTTP {status}" if status else "network"))[:300]
         if d.attempts >= int(cfg["PUSH_MAX_ATTEMPTS"]):
             d.status, d.next_attempt_at = "FAILED", None
@@ -489,7 +497,7 @@ def send_test(user_id: int, sub_id: int) -> dict:
         _record_failure(sub, error, now)
         _disable(sub, "rejected", now)
     else:
-        _record_failure(sub, error or (f"HTTP {status}" if status else "network"), now)
+        _record_failure(sub, error or (f"HTTP {status}" if status else "network"), now, permanent=False)
     db.session.commit()
     return {"ok": ok, "status": status, "error": None if ok else (error or "ارسال ناموفق بود.")}
 
@@ -722,6 +730,34 @@ def flush_pending(inline: bool = False) -> None:
         log.exception("push dispatch failed")
 
 
+SWEEP_SECONDS = 60
+_last_sweep = 0.0
+
+
+def _sweep_due() -> None:
+    """Without a cron job, pending rows (a killed send thread, a retry, the end of quiet hours) would wait forever.
+    At most once a minute per process, an ordinary request picks them up in the background."""
+    global _last_sweep
+    if not current_app.config.get("PUSH_ASYNC", True) or not is_configured():
+        return
+    if clock.monotonic() - _last_sweep < SWEEP_SECONDS:
+        return
+    _last_sweep = clock.monotonic()
+    app = current_app._get_current_object()
+
+    def _run():
+        with app.app_context():
+            try:
+                process_due(limit=50)
+            except Exception:  # noqa: BLE001
+                db.session.rollback()
+                log.exception("push sweep failed")
+            finally:
+                db.session.remove()
+
+    threading.Thread(target=_run, name="push-sweep", daemon=True).start()
+
+
 def install_hooks(app) -> None:
     global _hooks_installed
     if not _hooks_installed:
@@ -746,4 +782,15 @@ def install_hooks(app) -> None:
     @app.after_request
     def _dispatch_after_request(response):
         flush_pending()
+        try:
+            _sweep_due()
+        except Exception:  # noqa: BLE001 - never break a response
+            log.exception("push sweep could not start")
         return response
+
+    @app.teardown_appcontext
+    def _dispatch_on_teardown(_exc):
+        # CLI commands (purchase-reminders, ...) and failed requests never reach after_request: whatever they
+        # committed is still queued and sent here (inline: a CLI process exits right afterwards)
+        if g.get(_PENDING):
+            flush_pending(inline=True)

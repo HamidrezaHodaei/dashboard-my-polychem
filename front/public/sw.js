@@ -21,7 +21,7 @@
  * the user accepts, so a form in progress is never reloaded under the user. Bump VERSION on every deploy that
  * changes this file's behaviour (the file itself is served with Cache-Control: no-cache, see PWA.md).
  */
-const VERSION = 'v3'
+const VERSION = 'v4'
 const STATIC_CACHE = `polychem-static-${VERSION}`
 const RUNTIME_CACHE = `polychem-runtime-${VERSION}`
 const OFFLINE_URL = '/offline.html'
@@ -159,15 +159,19 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   const path = safePath(event.notification.data && event.notification.data.url)
+  const id = Number(event.notification.data && event.notification.data.id) || 0
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     const open = windows.find(c => 'focus' in c)
     if (open) {
       await open.focus()
-      open.postMessage({ type: 'NAVIGATE', url: path })
+      open.postMessage({ type: 'NAVIGATE', url: path, id })
       return
     }
-    await self.clients.openWindow(path)
+    // a closed app has no message channel yet: carry the id in the address so it is marked as opened
+    const target = new URL(path, self.location.origin)
+    if (id) target.searchParams.set('n', String(id))
+    await self.clients.openWindow(target.pathname + target.search + target.hash)
   })())
 })
 

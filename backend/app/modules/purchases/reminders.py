@@ -37,7 +37,7 @@ from app.utils.jalali import format_jalali, to_tehran
 
 log = logging.getLogger("polychem.purchases.reminders")
 
-ACTIVE = (IS.IN_FINANCE, IS.PAID, IS.SHIPPING)
+ACTIVE = (IS.AWAITING_RECEIPT, IS.IN_FINANCE, IS.PAID, IS.SHIPPING)
 DEFAULT_OFFSETS = [10, 5, 3, 2, 1, 0]
 
 

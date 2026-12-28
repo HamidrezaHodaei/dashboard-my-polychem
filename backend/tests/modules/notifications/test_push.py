@@ -270,3 +270,33 @@ def test_generated_vapid_keys_have_expected_shape():
     pub, priv = push.generate_vapid_keys()
     assert len(base64.urlsafe_b64decode(pub + "=" * (-len(pub) % 4))) == 65
     assert len(base64.urlsafe_b64decode(priv + "=" * (-len(priv) % 4))) == 32
+
+
+def test_server_outage_never_disables_a_phone(client, sent):
+    u = make_user()
+    _subscribe(client, _auth(client, u))
+    sent.box["outcome"] = (503, "unavailable")
+    for _ in range(12):
+        _notify(u)
+        push.flush_pending(inline=True)
+    assert len(sent.calls) >= 12
+    assert db.session.query(PushSubscription).one().disabled_at is None
+
+
+def test_dead_endpoint_asks_the_browser_to_renew(client, sent):
+    u = make_user()
+    h = _auth(client, u)
+    assert _subscribe(client, h).get_json()["data"]["renew"] is False
+    sent.box["outcome"] = (410, "gone")
+    _notify(u)
+    push.flush_pending(inline=True)
+    assert _subscribe(client, h).get_json()["data"]["renew"] is True
+
+
+def test_notifications_made_outside_a_request_are_sent(app, client, sent):
+    u = make_user()
+    _subscribe(client, _auth(client, u))
+    _notify(u)                              # no request: what a CLI command (purchase reminders) does
+    assert not sent.calls
+    app.do_teardown_appcontext()            # ... and what runs when its app context ends
+    assert len(sent.calls) == 1 and sent.calls[0][2] == "high"

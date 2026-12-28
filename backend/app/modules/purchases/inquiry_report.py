@@ -52,7 +52,7 @@ def build(req: PurchaseRequest) -> dict:
             return out
 
         items.append({
-            "name": it.name, "unit": it.unit, "quantity": S.num(it.quantity), "usage": req.requester_unit,
+            "name": it.name + (f" (مرحلهٔ {it.stage_no})" if it.split_group_id else ""), "unit": it.unit, "quantity": S.num(it.quantity), "usage": req.requester_unit,
             "offers": [money(q) | {"selected": q.id == it.selected_quote_id} for q in shown],
             "more_offers": max(len(quotes) - SLOTS, 0),
             "winner": None if sel is None else {
@@ -137,9 +137,13 @@ def to_docx(rep: dict) -> bytes:
     sec.orientation = WD_ORIENT.LANDSCAPE
     sec.page_width, sec.page_height = Cm(29.7), Cm(21.0)
     for side in ("left_margin", "right_margin", "top_margin", "bottom_margin"):
-        setattr(sec, side, Cm(1.2))
+        setattr(sec, side, Cm(0.8))
     st = doc.styles["Normal"]
-    st.font.name, st.font.size = "Tahoma", Pt(9)
+    # many items: smaller type and no spacer lines, so the sheet stays on one page
+    compact = len(d["items"]) > 4
+    st.font.name, st.font.size = "Tahoma", Pt(7.5 if compact else 9)
+    st.paragraph_format.space_after = Pt(0 if compact else 4)
+    st.paragraph_format.line_spacing = 1.0
     st.element.rPr.rFonts.set(qn("w:cs"), "Tahoma")
 
     def rtl(par):
@@ -193,19 +197,29 @@ def to_docx(rep: dict) -> bytes:
             o = it["offers"][k] if k < len(it["offers"]) else None
             r += [(o["supplier"] + (" ✓" if o["selected"] else "")) if o else "", f"{o['unit_price']:,}" if o else "", f"{o['total_price']:,}" if o else ""]
         rows.append(r)
-    table(heads, rows)
-    para("")
+    main = table(heads, rows)
+    # one grand total of ALL items at the end of the table: the manager's choice, else the cheapest offer
+    chosen = [it["winner"] or min(it["offers"], key=lambda o: o["total_price"] + o.get("vat_amount", 0)) for it in d["items"]]
+    vat_all = sum(x.get("vat_amount", 0) for x in chosen)
+    total_all = sum(x["total_price"] for x in chosen) + vat_all
+    cells = main.add_row().cells
+    merged = cells[0].merge(cells[-1])
+    merged.text = ""
+    decided = all(it["winner"] for it in d["items"])
+    label = "بر اساس پیشنهادهای منتخب" if decided else "منتخب مدیر، و برای اقلام بدون انتخاب کمترین قیمت"
+    merged.paragraphs[0].add_run(
+        f"جمع کل نهایی همهٔ اقلام ({len(d['items'])} قلم، {label}): {total_all:,} ریال"
+        + (f" (شامل {vat_all:,} ریال ارزش افزوده)" if vat_all else "")).bold = True
+    rtl(merged.paragraphs[0])
+    if not compact:
+        para("")
     para("مشخصات تامین‌کنندهٔ برنده", bold=True)
     wrows = [[it["name"], w["supplier"], f"{w['total_price']:,}", f"{w.get('vat_amount', 0):,}",
               f"{w['total_price'] + w.get('vat_amount', 0):,}", w["pay_model"] or "", " + ".join(w["pay_stages"]) or (w["payment_terms"] or ""),
               w["delivery_days"] or "", w["manager_note"] or w["note"] or ""] for it in d["items"] if (w := it["winner"])]
     table(["کالا", "تامین‌کننده", "قیمت کل (ریال)", "ارزش افزوده", "با ارزش افزوده", "مدل پرداخت", "شرایط پرداخت", "مدت تحویل (روز)", "توضیحات"], wrows)
-    winners = [it["winner"] for it in d["items"] if it["winner"]]
-    if winners:
-        net = sum(w["total_price"] for w in winners)
-        vat = sum(w.get("vat_amount", 0) for w in winners)
-        para(f"جمع منتخب: {net:,} ریال   |   ارزش افزوده: {vat:,} ریال   |   جمع قابل پرداخت: {net + vat:,} ریال", bold=True)
-    para("")
+    if not compact:
+        para("")
     table(["کارشناس خرید (نام، تاریخ، امضا)", "سرپرست/رئیس خرید", "مدیر بازرگانی", "مدیر عامل"], [["", "", "", ""]])
     buf = io.BytesIO()
     doc.save(buf)

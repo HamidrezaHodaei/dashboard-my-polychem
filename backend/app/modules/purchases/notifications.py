@@ -59,6 +59,11 @@ def _plan(req: PurchaseRequest, item, kind: str, frm, to, note: str | None):
         return None
     if to == IS.AWAITING_APPROVAL.value:
         return _holders("manager"), "PURCHASE_APPROVAL", "درخواست خرید منتظر تایید شما است", f"{ref}{unit} برای تصمیم مدیر ارسال شد."
+    if to == IS.AWAITING_RECEIPT.value and frm != to:
+        return (creator + _holders("procure"), "PURCHASE_AWAITING_RECEIPT", "کالا منتظر رسید انبار است",
+                f"{ref}: خرید محلی تایید شد؛ پس از دریافت کالا رسید انبار را ثبت کنید.")
+    if to == IS.IN_FINANCE.value and item is not None and item.delivered_at is not None:
+        return _holders("finance"), "PURCHASE_FINANCE", "رسید انبار ثبت شد؛ منتظر پرداخت", f"{ref}: رسید انبار ثبت شده و پرداخت آن با امور مالی است."
     if to == IS.IN_FINANCE.value:
         return _holders("finance"), "PURCHASE_FINANCE", "درخواست خرید برای پرداخت ارجاع شد", f"{ref} توسط مدیر تایید شد و منتظر پرداخت است."
     if to == IS.INQUIRY.value and frm == IS.AWAITING_APPROVAL.value:

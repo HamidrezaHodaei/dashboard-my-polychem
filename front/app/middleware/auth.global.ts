@@ -25,6 +25,8 @@ const ROUTE_NAVIGATION_KEYS: Record<string, string | string[]> = {
   '/procurement/purchases': 'purchase_reports',
   // Warehouse (request registration + status) and Finance (payments) are single pages of the purchase flow.
   '/inventory': 'purchase_warehouse',
+  // product management (moved from procurement): same people as before may open it
+  '/inventory/products': ['purchase_warehouse', 'purchase_reports'],
   '/finance': 'purchase_finance',
   // Correspondence (مکاتبات): correspondence.mail.read, or an organizational unit the admin enabled.
   '/mail': 'correspondence',
